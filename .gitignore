@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets. Credentials live in ~/.tinker, never in this repo.
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+.tinker/
+
+# Proprietary data and trained weights. Do not commit.
+data/
+probe-out/
+*.parquet
+*.jsonl
+*.sqlite
+*.sqlite3
+*.pkl
+adapters/
+checkpoints/
+*.safetensors

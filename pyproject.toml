@@ -1,0 +1,10 @@
+[project]
+name = "lopjlb-news-impact"
+version = "0.1.0"
+description = "Research labels for how a headline moves SPY. Not investment advice."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "tinker==0.42.0",
+    "tinker-cookbook==0.8.0",
+]
