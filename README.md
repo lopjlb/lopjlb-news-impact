@@ -21,7 +21,7 @@ Simultaneous pre-open releases align in `America/New_York` clock order to predic
 
 **Targets and causal surprises** ($n_{\text{hist}} \ge 6$, simultaneous prints excluded, clipped to $[-5, 5]$):
 
-$$g_t = \frac{P_t^{\text{open}} + d_t}{P_{t-1}^{\text{close}}} - 1, \qquad y_t = g_t - m_{t,20}, \qquad z_{e,t} = \operatorname{clip}\left(\frac{s_{e,t} - \mu_{e,<t}}{\sigma_{e,<t}},\, -5,\, 5\right)$$
+$$g_t = \frac{P_t^{\text{open}} + d_t}{P_{t-1}^{\text{close}}} - 1, \qquad y_t = g_t - m_{t,20}, \qquad z_{e,t} = \mathrm{clip}\left(\frac{s_{e,t} - \mu_{e,<t}}{\sigma_{e,<t}},\, -5,\, 5\right)$$
 
 **Conjugate NIG GLS & HAR-VIX baseline** (`w_i = s_i^{-2}`, 64-point Gauss-Legendre bucket integration in `news_impact/bayes.py`, `metrics.py`):
 

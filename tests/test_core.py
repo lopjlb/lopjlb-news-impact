@@ -140,6 +140,7 @@ class TestCorePipeline(unittest.TestCase):
     def test_repo_hygiene_and_deterministic_svgs(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("!", re.sub(r"!\[[^\]]*\]\([^)]*\)", "", readme))
+        self.assertNotIn("\\operatorname", readme)
         for p in [ROOT / "README.md", *sorted((ROOT / "docs" / "figures").glob("*.svg"))]:
             txt = p.read_text(encoding="utf-8")
             for bad in ("\u2014", "\u2013", "/home/", "/mnt/", "/Users/"):
