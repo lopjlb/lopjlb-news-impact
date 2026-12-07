@@ -68,6 +68,9 @@ def svg_open(width: int, height: int, title: str) -> list[str]:
         f"    .t-val-b {{ font-family: {FONT_MONO}; font-size: 10px; font-weight: 600; fill: {PALETTE['ink']}; }}",
         "    .halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }",
         "    .halo-p { paint-order: stroke; stroke: #FAF9F6; stroke-width: 3.5px; stroke-linejoin: round; }",
+        "    .halo-i { paint-order: stroke; stroke: #F4F7FD; stroke-width: 4.0px; stroke-linejoin: round; }",
+        "    .halo-t { paint-order: stroke; stroke: #EFF8F6; stroke-width: 4.0px; stroke-linejoin: round; }",
+        "    .halo-tw { paint-order: stroke; stroke: #DCF0EC; stroke-width: 3.5px; stroke-linejoin: round; }",
         f"    .t-foot {{ font-family: {FONT_SANS}; font-size: 9.6px; fill: {PALETTE['ink_muted']}; }}",
         f"    .t-leg {{ font-family: {FONT_SANS}; font-size: 10.5px; fill: {PALETTE['ink_mid']}; }}",
         "  </style>",
@@ -184,38 +187,48 @@ def build_fig1(bayes: dict[str, Any]) -> str:
     # Axis baseline
     out.append(f'  <line x1="{lx0}" y1="{ly1}" x2="{lx1}" y2="{ly1}" stroke="{PALETTE["rule"]}" stroke-width="1"/>')
 
-    # Inline legend (top left inside panel A)
+    # Inline legend (top left inside panel A), derived directly from bayes_econ_study.json
+    spy_null_rps = bayes["spy_gap"]["wf_models"]["null_emp"]["rps"]
+    spy_gls_rps = bayes["spy_gap"]["wf_models"]["bayes_hier_gls"]["rps"]
+    n_wins = sum(1 for yr in years if by_year[yr]["rps"] < by_year[yr]["null_rps"])
     out.append(f'  <line x1="{lx0 + 8}" y1="{ly0 + 10}" x2="{lx0 + 26}" y2="{ly0 + 10}" stroke="{PALETTE["slate"]}" stroke-width="1.8" stroke-dasharray="4,3"/>')
     out.append(f'  <circle cx="{lx0 + 17}" cy="{ly0 + 10}" r="2.7" fill="{PALETTE["bg"]}" stroke="{PALETTE["slate"]}" stroke-width="1.5"/>')
-    out.append(f'  <text x="{lx0 + 32}" y="{ly0 + 13.5}" class="t-leg" style="font-size:10px;">null_emp (0.1705)</text>')
+    out.append(f'  <text x="{lx0 + 32}" y="{ly0 + 13.5}" class="t-leg" style="font-size:10px;">null_emp ({spy_null_rps:.4f})</text>')
     out.append(f'  <line x1="{lx0 + 8}" y1="{ly0 + 26}" x2="{lx0 + 26}" y2="{ly0 + 26}" stroke="{PALETTE["teal"]}" stroke-width="2.2"/>')
     out.append(f'  <circle cx="{lx0 + 17}" cy="{ly0 + 26}" r="2.9" fill="{PALETTE["teal"]}"/>')
-    out.append(f'  <text x="{lx0 + 32}" y="{ly0 + 29.5}" class="t-leg" style="font-size:10px;">bayes_hier_gls (0.1608, 9/9 wins)</text>')
+    out.append(f'  <text x="{lx0 + 32}" y="{ly0 + 29.5}" class="t-leg" style="font-size:10px;">bayes_hier_gls ({spy_gls_rps:.4f}, {n_wins}/{len(years)} wins)</text>')
 
     # Callout for 2022 peak
     out.append(f'  <text x="{xs[5] + 4:.1f}" y="{ys_null[5] - 11:.1f}" text-anchor="start" class="t-tick halo" style="font-size:9px;fill:{PALETTE["ink_muted"]};">2022 vol spike</text>')
 
     # Vertical divider between panels
-    out.append(f'  <line x1="498" y1="98" x2="498" y2="392" stroke="{PALETTE["border"]}" stroke-width="1"/>')
+    out.append(f'  <line x1="494" y1="98" x2="494" y2="392" stroke="{PALETTE["border"]}" stroke-width="1"/>')
 
     # --- Right panel: subgroup Spearman rho (SPY vs TLT) ---
-    rx0, rx1 = 670, 882
+    rx0, rx1 = 656, 862
     ry0, ry1 = 152, 366
-    out.append('  <text x="520" y="106" class="t-panel">B. Rank correlation by regime &amp; family</text>')
-    out.append('  <text x="520" y="121" class="t-panelsub">Walk-forward Spearman rho (bayes_hier_gls); MDE = 0.112 at n = 629</text>')
+    out.append('  <text x="514" y="106" class="t-panel">B. Rank correlation by regime &amp; family</text>')
+    out.append('  <text x="514" y="121" class="t-panelsub">Walk-forward Spearman rho (bayes_hier_gls); MDE = 0.112 at n = 629</text>')
 
     spy_sub = bayes["spy_gap"]["wf_subgroups"]
     tlt_sub = bayes["tlt_gap"]["wf_subgroups"]
     o2c_rho = bayes["spy_o2c"]["wf_models"]["bayes_hier_gls"]["spearman"]
+    o2c_bf = bayes["spy_o2c"]["val_models"]["bayes_hier_gls"]["log_bf_vs_null"]
+    spy_bf = bayes["spy_gap"]["val_models"]["bayes_hier_gls"]["log_bf_vs_null"]
+    spy_r2 = bayes["spy_gap"]["wf_models"]["bayes_hier_gls"]["r2_ct"] * 100.0
+    tlt_bf = bayes["tlt_gap"]["val_models"]["bayes_hier_gls"]["log_bf_vs_null"]
+    tlt_r2 = bayes["tlt_gap"]["wf_models"]["bayes_hier_gls"]["r2_ct"] * 100.0
+    har_r2 = bayes["vol_study"]["wf_daily_gk"]["har_vix"]["r2_log_rv"] * 100.0
+    wf_n = bayes["spy_o2c"]["wf_n"]
     rows = [
-        ("Inflation (n=182)", spy_sub["family:inflation"]["bayes_hier_gls"]["spearman"], tlt_sub["family:inflation"]["bayes_hier_gls"]["spearman"], False),
-        ("Labor (n=104)", spy_sub["family:labor"]["bayes_hier_gls"]["spearman"], tlt_sub["family:labor"]["bayes_hier_gls"]["spearman"], False),
-        ("Growth / activity (n=314)", spy_sub["family:growth_activity"]["bayes_hier_gls"]["spearman"], tlt_sub["family:growth_activity"]["bayes_hier_gls"]["spearman"], False),
-        ("Prior CPI >= 3.0% (n=271)", spy_sub["prior_CPI>=3.0%"]["bayes_hier_gls"]["spearman"], tlt_sub["prior_CPI>=3.0%"]["bayes_hier_gls"]["spearman"], False),
-        ("Prior CPI < 3.0% (n=358)", spy_sub["prior_CPI<3.0%"]["bayes_hier_gls"]["spearman"], tlt_sub["prior_CPI<3.0%"]["bayes_hier_gls"]["spearman"], False),
-        ("corr_60d > 0 (n=217)", spy_sub["corr_60d>0 (rates_regime)"]["bayes_hier_gls"]["spearman"], tlt_sub["corr_60d>0 (rates_regime)"]["bayes_hier_gls"]["spearman"], False),
-        ("corr_60d <= 0 (n=412)", spy_sub["corr_60d<=0 (growth_regime)"]["bayes_hier_gls"]["spearman"], tlt_sub["corr_60d<=0 (growth_regime)"]["bayes_hier_gls"]["spearman"], False),
-        ("SPY o2c placebo (n=629)", o2c_rho, None, True),
+        (f"Inflation (n={spy_sub['family:inflation']['bayes_hier_gls']['n']})", spy_sub["family:inflation"]["bayes_hier_gls"]["spearman"], tlt_sub["family:inflation"]["bayes_hier_gls"]["spearman"], False),
+        (f"Labor (n={spy_sub['family:labor']['bayes_hier_gls']['n']})", spy_sub["family:labor"]["bayes_hier_gls"]["spearman"], tlt_sub["family:labor"]["bayes_hier_gls"]["spearman"], False),
+        (f"Growth / activity (n={spy_sub['family:growth_activity']['bayes_hier_gls']['n']})", spy_sub["family:growth_activity"]["bayes_hier_gls"]["spearman"], tlt_sub["family:growth_activity"]["bayes_hier_gls"]["spearman"], False),
+        (f"Prior CPI >= 3.0% (n={spy_sub['prior_CPI>=3.0%']['bayes_hier_gls']['n']})", spy_sub["prior_CPI>=3.0%"]["bayes_hier_gls"]["spearman"], tlt_sub["prior_CPI>=3.0%"]["bayes_hier_gls"]["spearman"], False),
+        (f"Prior CPI < 3.0% (n={spy_sub['prior_CPI<3.0%']['bayes_hier_gls']['n']})", spy_sub["prior_CPI<3.0%"]["bayes_hier_gls"]["spearman"], tlt_sub["prior_CPI<3.0%"]["bayes_hier_gls"]["spearman"], False),
+        (f"corr_60d > 0 (n={spy_sub['corr_60d>0 (rates_regime)']['bayes_hier_gls']['n']})", spy_sub["corr_60d>0 (rates_regime)"]["bayes_hier_gls"]["spearman"], tlt_sub["corr_60d>0 (rates_regime)"]["bayes_hier_gls"]["spearman"], False),
+        (f"corr_60d <= 0 (n={spy_sub['corr_60d<=0 (growth_regime)']['bayes_hier_gls']['n']})", spy_sub["corr_60d<=0 (growth_regime)"]["bayes_hier_gls"]["spearman"], tlt_sub["corr_60d<=0 (growth_regime)"]["bayes_hier_gls"]["spearman"], False),
+        (f"SPY o2c placebo (n={wf_n})", o2c_rho, None, True),
     ]
 
     xmin, xmax = -0.05, 0.40
@@ -234,41 +247,40 @@ def build_fig1(bayes: dict[str, Any]) -> str:
     for idx, (label, s_rho, t_rho, is_placebo) in enumerate(rows):
         yc = ry0 + 6 + idx * step
         if idx in (3, 5, 7):
-            out.append(f'  <line x1="520" y1="{yc - step / 2:.1f}" x2="{rx1}" y2="{yc - step / 2:.1f}" stroke="{PALETTE["grid"]}" stroke-width="0.9" stroke-dasharray="2,2"/>')
+            out.append(f'  <line x1="514" y1="{yc - step / 2:.1f}" x2="{rx1}" y2="{yc - step / 2:.1f}" stroke="{PALETTE["grid"]}" stroke-width="0.9" stroke-dasharray="2,2"/>')
         cls = "t-label-b" if is_placebo else "t-label"
-        out.append(f'  <text x="{rx0 - 10}" y="{yc + 3.5:.1f}" text-anchor="end" class="{cls}">{esc(label)}</text>')
+        out.append(f'  <text x="{rx0 - 9}" y="{yc + 3.5:.1f}" text-anchor="end" class="{cls}" style="font-size:10.3px;">{esc(label)}</text>')
         xs_pt = lin_map(s_rho, xmin, xmax, rx0, rx1)
         if is_placebo:
             out.append(f'  <line x1="{zx:.1f}" y1="{yc:.1f}" x2="{xs_pt:.1f}" y2="{yc:.1f}" stroke="{PALETTE["slate"]}" stroke-width="2"/>')
             out.append(f'  <rect x="{xs_pt - 4:.1f}" y="{yc - 4:.1f}" width="8" height="8" transform="rotate(45 {xs_pt:.1f} {yc:.1f})" fill="{PALETTE["slate"]}"/>')
-            out.append(f'  <text x="{xs_pt + 10:.1f}" y="{yc + 3.5:.1f}" class="t-tick" style="fill:{PALETTE["ink_muted"]};">{s_rho:+.3f} (log BF10 = -1.16)</text>')
+            out.append(f'  <text x="{xs_pt + 10:.1f}" y="{yc + 3.5:.1f}" class="t-tick" style="fill:{PALETTE["ink_muted"]};">{s_rho:+.3f} (log BF10 = {o2c_bf:+.2f})</text>')
         else:
             xt_pt = lin_map(t_rho, xmin, xmax, rx0, rx1)
             out.append(f'  <line x1="{zx:.1f}" y1="{yc - 3.5:.1f}" x2="{xs_pt:.1f}" y2="{yc - 3.5:.1f}" stroke="{PALETTE["indigo"]}" stroke-width="1.6" opacity="0.55"/>')
             out.append(f'  <line x1="{zx:.1f}" y1="{yc + 3.5:.1f}" x2="{xt_pt:.1f}" y2="{yc + 3.5:.1f}" stroke="{PALETTE["teal"]}" stroke-width="1.6" opacity="0.55"/>')
             out.append(f'  <circle cx="{xs_pt:.1f}" cy="{yc - 3.5:.1f}" r="4.1" fill="{PALETTE["indigo"]}"/>')
             out.append(f'  <circle cx="{xt_pt:.1f}" cy="{yc + 3.5:.1f}" r="4.1" fill="{PALETTE["teal"]}"/>')
-            # Direct numeric label for larger value
             max_x = max(xs_pt, xt_pt)
             out.append(
-                f'  <text x="{max_x + 7:.1f}" y="{yc + 3.2:.1f}" class="t-tick" style="font-size:9px;">'
+                f'  <text x="{max_x + 7:.1f}" y="{yc + 3.2:.1f}" class="t-tick" style="font-size:8.8px;">'
                 f'{s_rho:+.2f}/{t_rho:+.2f}</text>'
             )
 
     out.append(f'  <line x1="{rx0}" y1="{ry1}" x2="{rx1}" y2="{ry1}" stroke="{PALETTE["rule"]}" stroke-width="1"/>')
     # Legend for panel B
-    out.append(f'  <circle cx="680" cy="134" r="3.8" fill="{PALETTE["indigo"]}"/>')
-    out.append('  <text x="688" y="137.5" class="t-leg">SPY gap</text>')
-    out.append(f'  <circle cx="752" cy="134" r="3.8" fill="{PALETTE["teal"]}"/>')
-    out.append('  <text x="760" y="137.5" class="t-leg">TLT gap</text>')
-    out.append(f'  <rect x="820" y="130.5" width="6.5" height="6.5" transform="rotate(45 823.25 133.75)" fill="{PALETTE["slate"]}"/>')
-    out.append('  <text x="832" y="137.5" class="t-leg">Placebo</text>')
+    out.append(f'  <circle cx="662" cy="134" r="3.8" fill="{PALETTE["indigo"]}"/>')
+    out.append('  <text x="670" y="137.5" class="t-leg">SPY gap</text>')
+    out.append(f'  <circle cx="734" cy="134" r="3.8" fill="{PALETTE["teal"]}"/>')
+    out.append('  <text x="742" y="137.5" class="t-leg">TLT gap</text>')
+    out.append(f'  <rect x="802" y="130.5" width="6.5" height="6.5" transform="rotate(45 805.25 133.75)" fill="{PALETTE["slate"]}"/>')
+    out.append('  <text x="814" y="137.5" class="t-leg">Placebo</text>')
 
     svg_footer(
         out,
         w,
         h,
-        "Source: data/evals/bayes_econ_study.json  ·  Pooled log BF10: SPY +11.55 (R2_CT +1.93%), TLT +7.68 (+1.44%), HAR-VIX vol R2 59.6%.",
+        f"Source: bayes_econ_study.json  ·  Pooled log BF10: SPY {spy_bf:+.2f} (R2_CT {spy_r2:+.2f}%), TLT {tlt_bf:+.2f} ({tlt_r2:+.2f}%), HAR-VIX vol R2 {har_r2:.1f}%.",
         "Values shown right of dots: SPY / TLT",
     )
     out.append("</svg>")
@@ -417,10 +429,10 @@ def build_fig2(master: dict[str, Any]) -> str:
         # SPY bar
         s_col = PALETTE["indigo"] if s_pct >= 50 else PALETTE["terracotta"]
         out.append(f'  <rect x="{bx0}" y="{gy - 11:.1f}" width="{sw:.1f}" height="{bar_h}" rx="2" fill="{s_col}"/>')
-        if sw > 42:
-            out.append(f'  <text x="{bx0 + sw - 5:.1f}" y="{gy + 1.5:.1f}" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">{s_pct:.0f}%</text>')
+        if sw > 46:
+            out.append(f'  <text x="{bx0 + sw - 5:.1f}" y="{gy + 1.5:.1f}" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">{s_pct:.1f}%</text>')
         else:
-            out.append(f'  <text x="{bx0 + sw + 5:.1f}" y="{gy + 1.5:.1f}" class="t-tick" style="fill:{s_col};font-weight:600;font-size:9.2px;">{s_pct:.0f}% (inv.)</text>')
+            out.append(f'  <text x="{bx0 + sw + 5:.1f}" y="{gy + 1.5:.1f}" class="t-tick" style="fill:{s_col};font-weight:600;font-size:9.2px;">{s_pct:.1f}% (inv.)</text>')
         out.append(f'  <text x="928" y="{gy + 1.5:.1f}" text-anchor="end" class="t-tick" style="fill:{s_col};font-size:9.5px;">{s_info["spearman_orig_vs_flip"]:+.2f}</text>')
 
         # TLT bar
@@ -450,7 +462,7 @@ def build_fig2(master: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Figure 3: One-shot sealed test Delta-RPS vs Empirical Bayes (3 panels)
+# Figure 4: One-shot sealed test Delta-RPS vs Empirical Bayes (3 panels)
 # ---------------------------------------------------------------------------
 def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
     w, h = 960, 455
@@ -480,7 +492,7 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
         ("Zero-shot probs + Bayes (nodate)", "zs_small_probs_bayes_nodate", PALETTE["plum"], False),
         ("Zero-shot probs + Bayes (zonly)", "zs_small_probs_bayes_zonly", PALETTE["plum"], False),
         ("Bayes regime-sym (n=742)", "bayes_hier_regime_2026_05", PALETTE["teal"], False),
-        ("Empirical Bayes ref (n=742)", "bayes_hier_gls_2026_05", PALETTE["teal"], True),
+        ("Empirical Bayes / HAR-VIX ref", "bayes_hier_gls_2026_05", PALETTE["teal"], True),
         ("Zero-shot probs, no prior (nodate)", "zs_small_probs_nodate", PALETTE["slate"], False),
         ("Zero-shot probs, no prior (zonly)", "zs_small_probs_zonly", PALETTE["slate"], False),
         ("Mini CISPO RLVR, no prior (26B)", "mini_rl_cispo_probs", PALETTE["amber"], False),
@@ -489,8 +501,8 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
     ]
 
     panels = [
-        ("SPY gap (ref 0.17562)", m_spy, pt_spy, ref_spy, m_spy["null_emp"]["rps"] - ref_spy, (-0.004, 0.010), [-0.002, 0.0, 0.004, 0.008], 254, 466),
-        ("TLT gap (ref 0.15144)", m_tlt, pt_tlt, ref_tlt, m_tlt["null_emp"]["rps"] - ref_tlt, (-0.004, 0.015), [-0.002, 0.0, 0.005, 0.010, 0.014], 492, 704),
+        ("SPY gap (ref 0.17562)", m_spy, pt_spy, ref_spy, m_spy["null_emp"]["rps"] - ref_spy, (-0.004, 0.010), [-0.004, 0.0, 0.004, 0.008], 254, 466),
+        ("TLT gap (ref 0.15144)", m_tlt, pt_tlt, ref_tlt, m_tlt["null_emp"]["rps"] - ref_tlt, (-0.004, 0.016), [0.0, 0.005, 0.010, 0.015], 492, 704),
         ("DAY_VOL (ref 0.16173)", m_vol, pt_vol, ref_vol, None, (-0.008, 0.042), [0.0, 0.015, 0.030], 730, 932),
     ]
 
@@ -541,14 +553,14 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
             delta = md[lookup]["rps"] - ref_val
             if abs(delta) < 1e-12:
                 out.append(f'  <circle cx="{zx:.1f}" cy="{yc:.1f}" r="3.6" fill="{PALETTE["teal"]}"/>')
-                out.append(f'  <text x="{zx + 7:.1f}" y="{yc + 3.2:.1f}" class="t-tick halo" style="font-size:8.5px;fill:{PALETTE["teal"]};font-weight:600;">ref (0.00)</text>')
+                out.append(f'  <text x="{zx + 7:.1f}" y="{yc + 3.2:.1f}" class="t-tick halo-t" style="font-size:8.4px;fill:{PALETTE["teal"]};font-weight:600;">ref (0.00)</text>')
                 continue
             px = lin_map(delta, xmin, xmax, x0, x1)
             bx = min(zx, px)
             bw = max(abs(px - zx), 1.5)
             bar_col = col if delta > 0 else (PALETTE["indigo"] if "cispo" in key else col)
             out.append(f'  <rect x="{bx:.1f}" y="{yc - 5.5:.1f}" width="{bw:.1f}" height="11" rx="1.5" fill="{bar_col}" opacity="{0.92 if bold else 0.78}"/>')
-            # Annotate winner & SFT
+            # Annotate winner, non-winner negative bars, and positive bars
             p_info = ptd.get(lookup, {})
             p_bet = p_info.get("vs_bayes_boot_p_better")
             if p_bet is None:
@@ -562,16 +574,20 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
             )
             disp_delta = pca_row["delta_rps_exact"] if pca_row and "delta_rps_exact" in pca_row else delta
             txt = f"{disp_delta*1000:+.2f}"
+            row_halo = "halo-i" if key in ("small_rl_cispo_probs_bayes", "small_rl_cispo_probs_bayes_zonly") else "halo"
             if delta < 0 and p_bet is not None and (
                 (title.startswith("SPY") and key == "small_rl_cispo_probs_bayes_zonly")
                 or (title.startswith("TLT") and key == "small_rl_cispo_probs_bayes")
                 or (title.startswith("DAY_VOL") and key == "small_rl_cispo_probs_bayes")
             ):
                 txt = f"#1 {disp_delta*1000:+.2f} (P={p_bet:.2f})"
-                out.append(f'  <text x="{zx + 5:.1f}" y="{yc + 3.2:.1f}" class="t-tick halo" style="font-size:8.2px;fill:{PALETTE["indigo"]};font-weight:600;">{txt}</text>')
-            elif delta > 0 and px + 36 < x1:
+                out.append(f'  <text x="{zx + 5:.1f}" y="{yc + 3.2:.1f}" class="t-tick {row_halo}" style="font-size:8.0px;fill:{PALETTE["indigo"]};font-weight:600;">{txt}</text>')
+            elif delta < 0:
+                lbl_col = PALETTE["indigo"] if "cispo" in key else (PALETTE["teal"] if "bayes_hier" in key else PALETTE["plum"])
+                out.append(f'  <text x="{zx + 5:.1f}" y="{yc + 3.2:.1f}" class="t-tick {row_halo}" style="font-size:8.0px;fill:{lbl_col};">{txt}</text>')
+            elif delta > 0 and px + 38 < x1:
                 sig = "*" if (dm_p is not None and dm_p < 0.05) else ""
-                out.append(f'  <text x="{px + 4:.1f}" y="{yc + 3.2:.1f}" class="t-tick halo" style="font-size:8.2px;">{txt}{sig}</text>')
+                out.append(f'  <text x="{px + 4:.1f}" y="{yc + 3.2:.1f}" class="t-tick {row_halo}" style="font-size:8.2px;">{txt}{sig}</text>')
             elif delta > 0:
                 sig = "*" if (dm_p is not None and dm_p < 0.05) else ""
                 out.append(f'  <text x="{px - 4:.1f}" y="{yc + 3.2:.1f}" text-anchor="end" class="t-tick" style="font-size:8.0px;fill:#FFFFFF;font-weight:600;">{txt}{sig}</text>')
@@ -590,10 +606,10 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: Prior-copying & selective-override mechanics + zonly attenuation
+# Figure 3: Prior-copying & selective-override mechanics + zonly attenuation
 # ---------------------------------------------------------------------------
 def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]) -> str:
-    w, h = 960, 420
+    w, h = 960, 440
     out = svg_open(w, h, "Figure 3: Prior-copying and selective-override audit for CISPO RLVR")
     svg_header(
         out,
@@ -603,9 +619,9 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
         "Copy share (L1 <= 0.025 vs 2-dp prior: 85-91% dev, 68-77% val_2026, 78-86% test) on left; exact Delta-RPS under date vs level masking on right.",
     )
 
-    # --- Panel A: stacked horizontal share bars ---
+    # --- Panel A: stacked horizontal share bars (all 9 split x target rows) ---
     out.append('  <text x="32" y="106" class="t-panel">A. Copy vs override outcomes (vs 2-dp prompt prior)</text>')
-    out.append('  <text x="32" y="121" class="t-panelsub">Note the small-sample TLT override reversal on val_2026 (1/10 wins)</text>')
+    out.append('  <text x="32" y="121" class="t-panelsub">Note small-sample val_2026 override reversals on TLT (1/10) and VOL (1/7)</text>')
 
     pca_dev = master["prior_copy_audit"]["dev_2024_2025"]["models"]["small_rl_cispo_probs_bayes"]
     pca_val = master["prior_copy_audit"]["val_2026"]["models"]["small_rl_cispo_probs_bayes"]
@@ -617,13 +633,14 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
         ("dev VOL (n=142)", 142, pca_dev["day_vol"]),
         ("val_2026 SPY (n=31)", 31, pca_val["spy_gap"]),
         ("val_2026 TLT (n=31)", 31, pca_val["tlt_gap"]),
+        ("val_2026 VOL (n=31)", 31, pca_val["day_vol"]),
         ("test SPY (n=50)", 50, pca_tst["spy_gap"]),
         ("test TLT (n=50)", 50, pca_tst["tlt_gap"]),
         ("test VOL (n=50)", 50, pca_tst["day_vol"]),
     ]
 
-    ax0, ax1 = 166, 444
-    ay0, ay1 = 152, 356
+    ax0, ax1 = 162, 428
+    ay0, ay1 = 152, 376
     rstep = (ay1 - ay0) / len(bar_rows)
     for pct in [0, 25, 50, 75, 100]:
         xx = lin_map(pct, 0, 100, ax0, ax1)
@@ -632,9 +649,9 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
 
     for idx, (lbl, n_tot, row) in enumerate(bar_rows):
         yc = ay0 + (idx + 0.5) * rstep
-        if idx in (3, 5):
-            out.append(f'  <line x1="32" y1="{yc - rstep/2:.1f}" x2="{ax1 + 56}" y2="{yc - rstep/2:.1f}" stroke="{PALETTE["grid"]}" stroke-width="0.9" stroke-dasharray="2,2"/>')
-        out.append(f'  <text x="{ax0 - 8}" y="{yc + 3.5:.1f}" text-anchor="end" class="t-label" style="font-size:10.5px;">{esc(lbl)}</text>')
+        if idx in (3, 6):
+            out.append(f'  <line x1="32" y1="{yc - rstep/2:.1f}" x2="{ax1 + 66}" y2="{yc - rstep/2:.1f}" stroke="{PALETTE["grid"]}" stroke-width="0.9" stroke-dasharray="2,2"/>')
+        out.append(f'  <text x="{ax0 - 8}" y="{yc + 3.5:.1f}" text-anchor="end" class="t-label" style="font-size:10.3px;">{esc(lbl)}</text>')
 
         c_n = row["copy_2dp_le_0025"]
         ov_n = row["n_override_2dp"]
@@ -645,23 +662,23 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
         ww = (w_n / n_tot) * (ax1 - ax0)
         lw = (l_n / n_tot) * (ax1 - ax0)
 
-        bh = 15.5
+        bh = 15.0
         out.append(f'  <rect x="{ax0:.1f}" y="{yc - bh/2:.1f}" width="{cw:.1f}" height="{bh}" fill="{PALETTE["stone"]}"/>')
         out.append(f'  <rect x="{ax0 + cw:.1f}" y="{yc - bh/2:.1f}" width="{ww:.1f}" height="{bh}" fill="{PALETTE["teal"]}"/>')
         out.append(f'  <rect x="{ax0 + cw + ww:.1f}" y="{yc - bh/2:.1f}" width="{lw:.1f}" height="{bh}" fill="{PALETTE["terracotta"]}"/>')
-        out.append(f'  <text x="{ax0 + cw/2:.1f}" y="{yc + 3.3:.1f}" text-anchor="middle" class="t-tick" style="font-size:8.8px;fill:{PALETTE["ink_mid"]};">{c_n/n_tot*100:.0f}% copy</text>')
-        out.append(f'  <text x="{ax1 + 6}" y="{yc + 3.3:.1f}" class="t-tick" style="font-size:8.8px;">{w_n}/{ov_n} wins</text>')
+        out.append(f'  <text x="{ax0 + cw/2:.1f}" y="{yc + 3.2:.1f}" text-anchor="middle" class="t-tick" style="font-size:8.6px;fill:{PALETTE["ink_mid"]};">{c_n/n_tot*100:.0f}% copy</text>')
+        out.append(f'  <text x="{ax1 + 6}" y="{yc + 3.2:.1f}" class="t-tick" style="font-size:8.5px;">{w_n}/{ov_n} wins</text>')
 
     # Legend panel A
-    out.append(f'  <rect x="166" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["stone"]}"/>')
-    out.append('  <text x="179" y="139" class="t-leg" style="font-size:9.8px;">Copy (L1 &lt;= 0.025)</text>')
-    out.append(f'  <rect x="286" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["teal"]}"/>')
-    out.append('  <text x="299" y="139" class="t-leg" style="font-size:9.8px;">Override win</text>')
-    out.append(f'  <rect x="380" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["terracotta"]}"/>')
-    out.append('  <text x="393" y="139" class="t-leg" style="font-size:9.8px;">Override loss</text>')
+    out.append(f'  <rect x="162" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["stone"]}"/>')
+    out.append('  <text x="175" y="139" class="t-leg" style="font-size:9.8px;">Copy (L1 &lt;= 0.025)</text>')
+    out.append(f'  <rect x="282" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["teal"]}"/>')
+    out.append('  <text x="295" y="139" class="t-leg" style="font-size:9.8px;">Override win</text>')
+    out.append(f'  <rect x="376" y="131" width="9" height="9" rx="1.5" fill="{PALETTE["terracotta"]}"/>')
+    out.append('  <text x="389" y="139" class="t-leg" style="font-size:9.8px;">Override loss</text>')
 
     # Divider
-    out.append(f'  <line x1="518" y1="98" x2="518" y2="372" stroke="{PALETTE["border"]}" stroke-width="1"/>')
+    out.append(f'  <line x1="518" y1="98" x2="518" y2="392" stroke="{PALETTE["border"]}" stroke-width="1"/>')
 
     # --- Panel B: nodate vs zonly Delta-RPS (exact) on dev & test ---
     out.append('  <text x="540" y="106" class="t-panel">B. Exact Delta-RPS: nodate vs level-masked zonly</text>')
@@ -680,13 +697,13 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
     ]
 
     bx0, bx1 = 668, 922
-    by0, by1 = 154, 356
-    xmin, xmax = -0.0028, 0.0010
-    for xt in [-0.0025, -0.0020, -0.0015, -0.0010, -0.0005, 0.0, 0.0005]:
+    by0, by1 = 154, 376
+    xmin, xmax = -0.00315, 0.00105
+    for xt in [-0.0030, -0.0025, -0.0020, -0.0015, -0.0010, -0.0005, 0.0, 0.0005]:
         xx = lin_map(xt, xmin, xmax, bx0, bx1)
         is_z = abs(xt) < 1e-9
         out.append(f'  <line x1="{xx:.1f}" y1="{by0 - 4}" x2="{xx:.1f}" y2="{by1}" stroke="{PALETTE["teal"] if is_z else PALETTE["grid"]}" stroke-width="{1.2 if is_z else 0.9}"/>')
-        if xt in (-0.002, -0.001, 0.0, 0.0005):
+        if xt in (-0.003, -0.002, -0.001, 0.0, 0.0005):
             lbl = "0" if is_z else f"{xt*1000:+.1f}"
             out.append(f'  <text x="{xx:.1f}" y="{by1 + 15}" text-anchor="middle" class="t-tick">{lbl}</text>')
     out.append(f'  <text x="{(bx0 + bx1)/2:.1f}" y="{by1 + 27}" text-anchor="middle" class="t-tick" style="font-size:8.5px;">Delta-RPS vs exact Bayes (x10^-3, negative = better)</text>')
@@ -727,13 +744,13 @@ def build_fig3_override_mechanics(master: dict[str, Any], sealed: dict[str, Any]
 # Figure 5 (Appendix): SFT LR degradation + token logprob temperatures
 # ---------------------------------------------------------------------------
 def build_fig5(master: dict[str, Any]) -> str:
-    w, h = 960, 420
+    w, h = 960, 452
     out = svg_open(w, h, "Figure 5: SFT learning-rate overfitting and token logprob overconfidence")
     svg_header(
         out,
         w,
         "Figure 5  ·  Appendix Diagnostics (dev_2024_2025 & es_2023)",
-        "Pretraining-scale SFT learning rates erase ranking; raw token logprobs need T = 4 to 25",
+        "Pretraining-scale SFT learning rates erase ranking; raw token logprobs need T up to 25",
         "Left: Inkling-2-Mini SFT Spearman rho vs learning rate (with rank/epoch/date confounds noted). Right: fitted es_2023 temperatures vs T = 1.0 verbalized probs.",
     )
 
@@ -745,7 +762,7 @@ def build_fig5(master: dict[str, Any]) -> str:
     out.append('  <text x="32" y="121" class="t-panelsub">4e-5 (r=8, 2ep, nodate), 3e-4 (r=16, 5ep, v3), 5e-4 (r=32, 5ep, v3)</text>')
 
     lx0, lx1 = 76, 458
-    ly0, ly1 = 164, 354
+    ly0, ly1 = 164, 384
     ymin, ymax = -0.10, 0.36
     for yt in [-0.10, 0.0, 0.10, 0.20, 0.30]:
         yy = lin_map(yt, ymin, ymax, ly1, ly0)
@@ -795,25 +812,28 @@ def build_fig5(master: dict[str, Any]) -> str:
     out.append(f'  <line x1="{lx0}" y1="{ly1}" x2="{lx1}" y2="{ly1}" stroke="{PALETTE["rule"]}" stroke-width="1"/>')
 
     # Divider
-    out.append(f'  <line x1="488" y1="98" x2="488" y2="372" stroke="{PALETTE["border"]}" stroke-width="1"/>')
+    out.append(f'  <line x1="488" y1="98" x2="488" y2="404" stroke="{PALETTE["border"]}" stroke-width="1"/>')
 
-    # --- Panel B: Fitted es_2023 softmax calibration temperatures ---
+    # --- Panel B: Fitted es_2023 softmax calibration temperatures (all 11 tiers) ---
     out.append('  <text x="510" y="106" class="t-panel">B. Token logprob temperatures T (fit on es_2023)</text>')
     out.append('  <text x="510" y="121" class="t-panelsub">Higher T = sharper overconfidence; verbalized 3-line probs calibrate at T = 1.0</text>')
 
     meta = master["model_meta"]
     t_rows = [
+        ("Small v3 (dated)", "zs_small_v3[Tcal]"),
         ("Small v3_nodate", "zs_small_v3_nodate[Tcal]"),
         ("Small v3_zonly", "zs_small_v3_zonly[Tcal]"),
         ("Small v3_bayes_nd", "zs_small_v3_bayes_nodate[Tcal]"),
+        ("Mini v3 (dated)", "zs_mini_v3[Tcal]"),
         ("Mini v3_nodate", "zs_mini_v3_nodate[Tcal]"),
         ("Mini v3_zonly", "zs_mini_v3_zonly[Tcal]"),
         ("Mini v3_bayes_nd", "zs_mini_v3_bayes_nodate[Tcal]"),
+        ("Qwen9B v3 (dated)", "zs_qwen9b_v3[Tcal]"),
         ("Qwen9B v3_nodate", "zs_qwen9b_v3_nodate[Tcal]"),
         ("Qwen9B v3_bayes_nd", "zs_qwen9b_v3_bayes_nodate[Tcal]"),
     ]
     rx0, rx1 = 656, 922
-    ry0, ry1 = 164, 354
+    ry0, ry1 = 164, 384
     for xt in [1, 5, 10, 15, 20, 25]:
         xx = lin_map(xt, 0, 26, rx0, rx1)
         is_one = xt == 1
@@ -829,18 +849,24 @@ def build_fig5(master: dict[str, Any]) -> str:
     rstep = (ry1 - ry0) / len(t_rows)
     for idx, (lbl, key) in enumerate(t_rows):
         yc = ry0 + (idx + 0.5) * rstep
-        if idx in (3, 6):
+        if idx in (4, 8):
             out.append(f'  <line x1="510" y1="{yc - rstep/2:.1f}" x2="{rx1}" y2="{yc - rstep/2:.1f}" stroke="{PALETTE["grid"]}" stroke-width="0.9" stroke-dasharray="2,2"/>')
-        out.append(f'  <text x="{rx0 - 10}" y="{yc + 3.5:.1f}" text-anchor="end" class="t-label" style="font-size:10.3px;">{esc(lbl)}</text>')
+        out.append(f'  <text x="{rx0 - 10}" y="{yc + 3.4:.1f}" text-anchor="end" class="t-label" style="font-size:10.0px;">{esc(lbl)}</text>')
         ts = meta[key]["temps"]
         xs_t = [lin_map(ts[t], 0, 26, rx0, rx1) for t in ("spy_gap", "tlt_gap", "day_vol")]
-        out.append(f'  <line x1="{min(xs_t):.1f}" y1="{yc:.1f}" x2="{max(xs_t):.1f}" y2="{yc:.1f}" stroke="{PALETTE["rule"]}" stroke-width="1.3"/>')
-        for tgt, col in [("spy_gap", PALETTE["indigo"]), ("tlt_gap", PALETTE["terracotta"]), ("day_vol", PALETTE["teal"])]:
+        out.append(f'  <line x1="{min(xs_t):.1f}" y1="{yc:.1f}" x2="{max(xs_t):.1f}" y2="{yc:.1f}" stroke="{PALETTE["rule"]}" stroke-width="1.2"/>')
+        # Slight vertical offset when SPY and VOL land within 1.0 T-unit so both markers stay distinct.
+        close_sv = abs(ts["spy_gap"] - ts["day_vol"]) < 1.0
+        for tgt, col, dy in [
+            ("spy_gap", PALETTE["indigo"], -2.8 if close_sv else 0.0),
+            ("tlt_gap", PALETTE["terracotta"], 0.0),
+            ("day_vol", PALETTE["teal"], 2.8 if close_sv else 0.0),
+        ]:
             v = ts[tgt]
             xx = lin_map(v, 0, 26, rx0, rx1)
-            out.append(f'  <circle cx="{xx:.1f}" cy="{yc:.1f}" r="4.0" fill="{col}"/>')
+            out.append(f'  <circle cx="{xx:.1f}" cy="{yc + dy:.1f}" r="3.6" fill="{col}"/>')
             if v >= 24.99:
-                out.append(f'  <circle cx="{xx:.1f}" cy="{yc:.1f}" r="6.2" fill="none" stroke="{PALETTE["terracotta"]}" stroke-width="1"/>')
+                out.append(f'  <circle cx="{xx:.1f}" cy="{yc + dy:.1f}" r="5.9" fill="none" stroke="{PALETTE["terracotta"]}" stroke-width="1"/>')
 
     out.append(f'  <circle cx="660" cy="138" r="3.6" fill="{PALETTE["indigo"]}"/>')
     out.append('  <text x="668" y="141.5" class="t-leg" style="font-size:9.8px;">SPY</text>')
@@ -930,9 +956,12 @@ def build_fig6(dpo_run: dict[str, Any], rl_run: dict[str, Any]) -> str:
     for x, y, v in r_pts:
         out.append(f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{PALETTE["terracotta"]}"/>')
         out.append(f'  <text x="{x:.1f}" y="{y + 13:.1f}" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:{PALETTE["terracotta"]};">{v:+.2f}</text>')
-    for x, y, v in n_pts:
+    for i_n, (x, y, v) in enumerate(n_pts):
         out.append(f'  <rect x="{x-3:.1f}" y="{y-3:.1f}" width="6" height="6" fill="{PALETTE["amber"]}"/>')
-        out.append(f'  <text x="{x + (6 if x < 120 else 0):.1f}" y="{y - 7:.1f}" text-anchor="middle" class="t-tick halo" style="font-size:8.2px;fill:{PALETTE["amber"]};">{v:.2f}</text>')
+        if i_n == len(n_pts) - 1:
+            out.append(f'  <text x="{x - 7:.1f}" y="{y - 6:.1f}" text-anchor="end" class="t-tick halo" style="font-size:8.2px;fill:{PALETTE["amber"]};">{v:.2f}</text>')
+        else:
+            out.append(f'  <text x="{x + (6 if x < 120 else 0):.1f}" y="{y - 7:.1f}" text-anchor="middle" class="t-tick halo" style="font-size:8.2px;fill:{PALETTE["amber"]};">{v:.2f}</text>')
 
     out.append(f'  <line x1="{lx0}" y1="{ly1}" x2="{lx1}" y2="{ly1}" stroke="{PALETTE["rule"]}" stroke-width="1"/>')
     out.append(f'  <circle cx="78" cy="136" r="3.3" fill="{PALETTE["indigo"]}"/>')
@@ -975,30 +1004,37 @@ def build_fig6(dpo_run: dict[str, Any], rl_run: dict[str, Any]) -> str:
     out.append(f'  <text x="938" y="{(ry0+ry1)/2:.1f}" text-anchor="middle" transform="rotate(90 938 {(ry0+ry1)/2:.1f})" class="t-tick" style="font-size:9px;fill:{PALETTE["teal"]};">mean KL to ref</text>')
 
     for st in r_steps:
-        xx = lin_map(st, 0, 16, rx0 + 16, rx1 - 16)
+        xx = lin_map(st, 0, 16, rx0 + 24, rx1 - 24)
         out.append(f'  <text x="{xx:.1f}" y="{ry1 + 16}" text-anchor="middle" class="t-tick">{st}</text>')
     out.append(f'  <text x="{(rx0+rx1)/2:.1f}" y="{ry1 + 29}" text-anchor="middle" class="t-tick" style="font-size:8.5px;">RL step (10 prompts x 8 rollouts = 80 datums/step)</text>')
 
-    # KL bars in background
+    # KL bars in background (44px wide so 6-char mono labels sit cleanly inside)
     for r in r_kl_rows:
-        xx = lin_map(r["step"], 0, 16, rx0 + 16, rx1 - 16)
+        xx = lin_map(r["step"], 0, 16, rx0 + 24, rx1 - 24)
         ky = lin_map(r["mean_kl"], kmin, kmax, ry1, ry0)
-        out.append(f'  <rect x="{xx - 12:.1f}" y="{ky:.1f}" width="24" height="{ry1 - ky:.1f}" rx="2" fill="{PALETTE["teal_wash"]}" stroke="{PALETTE["teal"]}" stroke-width="0.9"/>')
-        out.append(f'  <text x="{xx:.1f}" y="{ry1 - 6:.1f}" text-anchor="middle" class="t-tick" style="font-size:7.8px;fill:{PALETTE["teal"]};">{r["mean_kl"]:.4f}</text>')
+        out.append(f'  <rect x="{xx - 22:.1f}" y="{ky:.1f}" width="44" height="{ry1 - ky:.1f}" rx="2" fill="{PALETTE["teal_wash"]}" stroke="{PALETTE["teal"]}" stroke-width="0.9"/>')
 
     # Selected step 4 marker band
-    s4x = lin_map(4, 0, 16, rx0 + 16, rx1 - 16)
+    s4x = lin_map(4, 0, 16, rx0 + 24, rx1 - 24)
     out.append(f'  <line x1="{s4x:.1f}" y1="{ry0}" x2="{s4x:.1f}" y2="{ry1}" stroke="{PALETTE["indigo"]}" stroke-width="1" stroke-dasharray="3,3"/>')
 
-    rp_pts = [(lin_map(s, 0, 16, rx0 + 16, rx1 - 16), lin_map(v, pmin, pmax, ry1, ry0), v, s) for s, v in zip(r_steps, r_rps)]
+    # Draw KL numeric labels above marker line with teal_wash halo for crisp legibility
+    for r in r_kl_rows:
+        xx = lin_map(r["step"], 0, 16, rx0 + 24, rx1 - 24)
+        out.append(f'  <text x="{xx:.1f}" y="{ry1 - 7:.1f}" text-anchor="middle" class="t-tick halo-tw" style="font-size:7.9px;fill:{PALETTE["teal"]};font-weight:600;">{r["mean_kl"]:.4f}</text>')
+
+    rp_pts = [(lin_map(s, 0, 16, rx0 + 24, rx1 - 24), lin_map(v, pmin, pmax, ry1, ry0), v, s) for s, v in zip(r_steps, r_rps)]
     out.append(f'  <polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x,y,_,_ in rp_pts)}" fill="none" stroke="{PALETTE["indigo"]}" stroke-width="2.3"/>')
     for x, y, v, s in rp_pts:
         if s == 4:
             out.append(f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="7.0" fill="none" stroke="{PALETTE["indigo"]}" stroke-width="1.3"/>')
         out.append(f'  <circle cx="{x:.1f}" cy="{y:.1f}" r="4.0" fill="{PALETTE["indigo"]}"/>')
-        dy = -10 if s != 4 else 17
-        lbl = f"{v:.5f}" + (" (best)" if s == 4 else "")
-        out.append(f'  <text x="{x:.1f}" y="{y + dy:.1f}" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:{PALETTE["indigo"]};font-weight:{"600" if s==4 else "400"};">{lbl}</text>')
+        if s == 4:
+            lbl = f"{v:.5f} (best)"
+            out.append(f'  <rect x="{x - 42:.1f}" y="{y + 10:.1f}" width="84" height="14" rx="3" fill="{PALETTE["bg"]}" stroke="{PALETTE["indigo_light"]}" stroke-width="0.7" opacity="0.96"/>')
+            out.append(f'  <text x="{x:.1f}" y="{y + 20.0:.1f}" text-anchor="middle" class="t-tick" style="font-size:8.0px;fill:{PALETTE["indigo"]};font-weight:600;">{lbl}</text>')
+        else:
+            out.append(f'  <text x="{x:.1f}" y="{y - 10:.1f}" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:{PALETTE["indigo"]};">{v:.5f}</text>')
 
     out.append(f'  <line x1="{rx0}" y1="{ry1}" x2="{rx1}" y2="{ry1}" stroke="{PALETTE["rule"]}" stroke-width="1"/>')
     out.append(f'  <circle cx="572" cy="136" r="3.4" fill="{PALETTE["indigo"]}"/>')

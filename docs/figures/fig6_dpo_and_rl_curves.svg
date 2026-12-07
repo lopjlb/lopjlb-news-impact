@@ -13,6 +13,9 @@
     .t-val-b { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, 'Liberation Mono', monospace; font-size: 10px; font-weight: 600; fill: #161615; }
     .halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }
     .halo-p { paint-order: stroke; stroke: #FAF9F6; stroke-width: 3.5px; stroke-linejoin: round; }
+    .halo-i { paint-order: stroke; stroke: #F4F7FD; stroke-width: 4.0px; stroke-linejoin: round; }
+    .halo-t { paint-order: stroke; stroke: #EFF8F6; stroke-width: 4.0px; stroke-linejoin: round; }
+    .halo-tw { paint-order: stroke; stroke: #DCF0EC; stroke-width: 3.5px; stroke-linejoin: round; }
     .t-foot { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 9.6px; fill: #6B6E76; }
     .t-leg { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 10.5px; fill: #3F4147; }
   </style>
@@ -67,7 +70,7 @@
   <rect x="307.7" y="257.0" width="6" height="6" fill="#B87314"/>
   <text x="310.7" y="253.0" text-anchor="middle" class="t-tick halo" style="font-size:8.2px;fill:#B87314;">9.94</text>
   <rect x="421.0" y="176.4" width="6" height="6" fill="#B87314"/>
-  <text x="424.0" y="172.4" text-anchor="middle" class="t-tick halo" style="font-size:8.2px;fill:#B87314;">14.46</text>
+  <text x="417.0" y="173.4" text-anchor="end" class="t-tick halo" style="font-size:8.2px;fill:#B87314;">14.46</text>
   <line x1="74" y1="348" x2="434" y2="348" stroke="#C9C5BB" stroke-width="1"/>
   <circle cx="78" cy="136" r="3.3" fill="#2B59C3"/>
   <text x="85" y="139.5" class="t-leg" style="font-size:9.6px;">chosen_reward</text>
@@ -96,33 +99,34 @@
   <text x="899" y="253.5" class="t-tick" style="fill:#1B7F79;">0.006</text>
   <text x="899" y="188.2" class="t-tick" style="fill:#1B7F79;">0.010</text>
   <text x="938" y="250.0" text-anchor="middle" transform="rotate(90 938 250.0)" class="t-tick" style="font-size:9px;fill:#1B7F79;">mean KL to ref</text>
-  <text x="584.0" y="364" text-anchor="middle" class="t-tick">0</text>
-  <text x="657.0" y="364" text-anchor="middle" class="t-tick">4</text>
+  <text x="592.0" y="364" text-anchor="middle" class="t-tick">0</text>
+  <text x="661.0" y="364" text-anchor="middle" class="t-tick">4</text>
   <text x="730.0" y="364" text-anchor="middle" class="t-tick">8</text>
-  <text x="803.0" y="364" text-anchor="middle" class="t-tick">12</text>
-  <text x="876.0" y="364" text-anchor="middle" class="t-tick">16</text>
+  <text x="799.0" y="364" text-anchor="middle" class="t-tick">12</text>
+  <text x="868.0" y="364" text-anchor="middle" class="t-tick">16</text>
   <text x="730.0" y="377" text-anchor="middle" class="t-tick" style="font-size:8.5px;">RL step (10 prompts x 8 rollouts = 80 datums/step)</text>
-  <rect x="645.0" y="214.1" width="24" height="133.9" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
-  <text x="657.0" y="342.0" text-anchor="middle" class="t-tick" style="font-size:7.8px;fill:#1B7F79;">0.0082</text>
-  <rect x="718.0" y="232.0" width="24" height="116.0" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
-  <text x="730.0" y="342.0" text-anchor="middle" class="t-tick" style="font-size:7.8px;fill:#1B7F79;">0.0071</text>
-  <rect x="791.0" y="251.6" width="24" height="96.4" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
-  <text x="803.0" y="342.0" text-anchor="middle" class="t-tick" style="font-size:7.8px;fill:#1B7F79;">0.0059</text>
-  <rect x="864.0" y="253.3" width="24" height="94.7" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
-  <text x="876.0" y="342.0" text-anchor="middle" class="t-tick" style="font-size:7.8px;fill:#1B7F79;">0.0058</text>
-  <line x1="657.0" y1="152" x2="657.0" y2="348" stroke="#2B59C3" stroke-width="1" stroke-dasharray="3,3"/>
-  <polyline points="584.0,248.7 657.0,300.6 730.0,206.2 803.0,188.9 876.0,228.1" fill="none" stroke="#2B59C3" stroke-width="2.3"/>
-  <circle cx="584.0" cy="248.7" r="4.0" fill="#2B59C3"/>
-  <text x="584.0" y="238.7" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;font-weight:400;">0.42254</text>
-  <circle cx="657.0" cy="300.6" r="7.0" fill="none" stroke="#2B59C3" stroke-width="1.3"/>
-  <circle cx="657.0" cy="300.6" r="4.0" fill="#2B59C3"/>
-  <text x="657.0" y="317.6" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;font-weight:600;">0.42095 (best)</text>
+  <rect x="639.0" y="214.1" width="44" height="133.9" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
+  <rect x="708.0" y="232.0" width="44" height="116.0" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
+  <rect x="777.0" y="251.6" width="44" height="96.4" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
+  <rect x="846.0" y="253.3" width="44" height="94.7" rx="2" fill="#DCF0EC" stroke="#1B7F79" stroke-width="0.9"/>
+  <line x1="661.0" y1="152" x2="661.0" y2="348" stroke="#2B59C3" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="661.0" y="341.0" text-anchor="middle" class="t-tick halo-tw" style="font-size:7.9px;fill:#1B7F79;font-weight:600;">0.0082</text>
+  <text x="730.0" y="341.0" text-anchor="middle" class="t-tick halo-tw" style="font-size:7.9px;fill:#1B7F79;font-weight:600;">0.0071</text>
+  <text x="799.0" y="341.0" text-anchor="middle" class="t-tick halo-tw" style="font-size:7.9px;fill:#1B7F79;font-weight:600;">0.0059</text>
+  <text x="868.0" y="341.0" text-anchor="middle" class="t-tick halo-tw" style="font-size:7.9px;fill:#1B7F79;font-weight:600;">0.0058</text>
+  <polyline points="592.0,248.7 661.0,300.6 730.0,206.2 799.0,188.9 868.0,228.1" fill="none" stroke="#2B59C3" stroke-width="2.3"/>
+  <circle cx="592.0" cy="248.7" r="4.0" fill="#2B59C3"/>
+  <text x="592.0" y="238.7" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;">0.42254</text>
+  <circle cx="661.0" cy="300.6" r="7.0" fill="none" stroke="#2B59C3" stroke-width="1.3"/>
+  <circle cx="661.0" cy="300.6" r="4.0" fill="#2B59C3"/>
+  <rect x="619.0" y="310.6" width="84" height="14" rx="3" fill="#FFFFFF" stroke="#6B8FE0" stroke-width="0.7" opacity="0.96"/>
+  <text x="661.0" y="320.6" text-anchor="middle" class="t-tick" style="font-size:8.0px;fill:#2B59C3;font-weight:600;">0.42095 (best)</text>
   <circle cx="730.0" cy="206.2" r="4.0" fill="#2B59C3"/>
-  <text x="730.0" y="196.2" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;font-weight:400;">0.42384</text>
-  <circle cx="803.0" cy="188.9" r="4.0" fill="#2B59C3"/>
-  <text x="803.0" y="178.9" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;font-weight:400;">0.42437</text>
-  <circle cx="876.0" cy="228.1" r="4.0" fill="#2B59C3"/>
-  <text x="876.0" y="218.1" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;font-weight:400;">0.42317</text>
+  <text x="730.0" y="196.2" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;">0.42384</text>
+  <circle cx="799.0" cy="188.9" r="4.0" fill="#2B59C3"/>
+  <text x="799.0" y="178.9" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;">0.42437</text>
+  <circle cx="868.0" cy="228.1" r="4.0" fill="#2B59C3"/>
+  <text x="868.0" y="218.1" text-anchor="middle" class="t-tick halo" style="font-size:8.3px;fill:#2B59C3;">0.42317</text>
   <line x1="568" y1="348" x2="892" y2="348" stroke="#C9C5BB" stroke-width="1"/>
   <circle cx="572" cy="136" r="3.4" fill="#2B59C3"/>
   <text x="580" y="139.5" class="t-leg" style="font-size:9.6px;">es_rps_comp (left)</text>

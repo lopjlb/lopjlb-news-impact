@@ -235,8 +235,8 @@ def assistant_text_prefix_ids(renderer: Any, family: str, prompt_input_ids: list
             tok.encode_special("content_text"),
         ]
     if family == "qwen35":
-        # Qwen35.render_for_completion ends with '<|im_start|>assistant\n<think>\n'.
-        # Append '\n</think>\n\n' unless already closed.
+        # Thinking-enabled Qwen35.render_for_completion ends with '<|im_start|>assistant\n<think>\n'
+        # (disable_thinking() returns a new renderer that already appends '\n</think>\n\n').
         tail = tok.decode(prompt_input_ids[-8:])
         if "</think>" in tail:
             return list(prompt_input_ids)

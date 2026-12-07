@@ -517,7 +517,7 @@ async def _eval_es_exact_rps(
     es_rows: list[dict],
     chunk_rows: int = 8,
 ) -> dict[str, float]:
-    """Evaluate exact prefix-free RPS and NLL on es_val via tc.forward (billed at training rate)."""
+    """Evaluate exact prefix-free RPS and NLL on es_val via tc.forward."""
     flat_lps: list[float] = []
     for i in range(0, len(es_groups), chunk_rows):
         sub_groups = es_groups[i : i + chunk_rows]
@@ -700,7 +700,7 @@ async def run_rps_or_distill(args: argparse.Namespace) -> dict:
     need_teacher = is_distill and args.w_teacher > 0.0
     est_steps = math.ceil(len(train_rows) / args.batch_size) * args.epochs
     n_es = 1 + len([s for s in range(1, est_steps + 1) if s % args.eval_every == 0 or s == est_steps])
-    # Tinker bills tc.forward() ES checks at the full `training` rate (no prefix-cache discount).
+    # Count forward() early-stopping passes under training-token budget.
     est_es_fwd_toks = len(es_rows) * n_es * 13 * 580
     est_train_toks = len(train_rows) * 13 * 580 * args.epochs + est_es_fwd_toks
     est_eval_toks = (len(es_rows) + sum(len(v) for v in bundle["eval_sets"].values())) * 14 * 580
@@ -1008,7 +1008,7 @@ async def run_dpo(args: argparse.Namespace) -> dict:
     est_steps = math.ceil(len(train_rows) / args.batch_size) * args.epochs
     n_es = 1 + len([s for s in range(1, est_steps + 1) if s % args.eval_every == 0 or s == est_steps])
     n_final_eval = len(es_rows) + sum(len(v) for v in bundle["eval_sets"].values())
-    # Tinker bills tc.forward() ES checks at the full `training` rate.
+    # Count forward() early-stopping passes under training-token budget.
     est_train_toks = (len(train_rows) * 2 * args.epochs + len(es_rows) * 13 * n_es) * 580
     est_prefill = (len(train_rows) * 15 + len(es_rows) * 13 + n_final_eval * 14) * 580
     est_cost = estimate_and_check_cost(args.model, est_prefill, n_final_eval * 64, est_train_toks, args.allow_paid, args.max_cost_usd)
@@ -1226,7 +1226,7 @@ async def run_star_cot(args: argparse.Namespace) -> dict:
     est_steps = math.ceil(len(train_rows) / args.batch_size) * args.epochs
     n_es = 1 + len([s for s in range(1, est_steps + 1) if s % args.eval_every == 0 or s == est_steps])
     n_final_eval = len(es_rows) + sum(len(v) for v in bundle["eval_sets"].values())
-    # Tinker bills tc.forward() ES checks at the full `training` rate.
+    # Count forward() early-stopping passes under training-token budget.
     est_s_train = len(train_rows) * (600 + 220) * args.epochs + len(es_rows) * 13 * n_es * 600
     est_s_eval = (len(es_rows) * 13 + n_final_eval * 14) * 600
     c_student = estimate_and_check_cost(args.model, est_s_eval, n_final_eval * args.star_eval_max_tokens, est_s_train, args.allow_paid, args.max_cost_usd)
@@ -1543,7 +1543,7 @@ async def run_rl_grpo(args: argparse.Namespace) -> dict:
         es_train = 0
         final_prefill = n_final_eval * 600
     else:
-        # Discrete ES uses tc.forward() which Tinker bills at full `training` rate.
+        # Count discrete forward() early-stopping passes under training-token budget.
         es_prefill = len(es_rows) * 13 * 600
         es_sample = 0
         es_train = len(es_rows) * 13 * n_es * 600

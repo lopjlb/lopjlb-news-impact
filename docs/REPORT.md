@@ -26,7 +26,7 @@ We benchmarked three active open-weight model families (`thinkingmachines/Inklin
 
 3. **Token `compute_logprobs` are `4x-17x` overconfident; verbalized probability vectors run calibrated at $T=1.0$ (`13x` fewer RPCs):**
    - Fitting $T \in [0.25, 25.0]$ on `es_2023` ($n=76$) gave $T_{\text{SPY}} \in [4.21, 7.80]$, $T_{\text{TLT}} \in [10.81, 17.35]$, $T_{\text{VOL}} \in [4.69, 7.65]$ for `Small`, while `Mini` hit the $T=25.0$ upper bound on `TLT` in 3 of 4 modes.
-   - Single-call explicit 3-line probability outputs (`zs_small_probs_nodate`, ~40 tokens, `0.0%` parse fails, no prior, $T=1.0$) reached `dev_2024_2025` `SPY NLL 1.397` / `Brier 0.713` (lowest across 48 runs), `SPY RPS 0.13699` (Bayes `0.13769`), `TLT` $\rho = +0.349$ / `RPS 0.17470` (Bayes `+0.237` / `0.17868`), and `val_2026` `SPY RPS 0.11677` / `VOL 64.5%`.
+   - Single-call explicit 3-line probability outputs (`zs_small_probs_nodate`, ~72 tokens, `0.0%` parse fails on `dev`/`val_2026`/`test` and `3.95%` on `es_2023`, no prior, $T=1.0$) reached `dev_2024_2025` `SPY NLL 1.397` / `Brier 0.713` (lowest across 48 runs), `SPY RPS 0.13699` (Bayes `0.13769`), `TLT` $\rho = +0.349$ / `RPS 0.17470` (Bayes `+0.237` / `0.17868`), and `val_2026` `SPY RPS 0.11677` / `VOL 64.5%`.
 
 4. **Verifiable $-\text{RPS}$ CISPO RLVR improved both `Mini` and `Small`, subject to selective-override and level-masking caveats:**
    - `mini_rl_cispo_probs` (no prior, 12 steps) improved `15/18` metrics (`8/9` dev, `7/9` val; parse fails `18.3%` -> `0.0%`), lifting `dev SPY RPS 0.15362` -> `0.14304`, `TLT` $\rho$ `-0.019` -> `+0.253`, and `val_2026 SPY` $\rho$ `+0.078` -> `+0.326` (3 regressions: `dev SPY` $\rho$ `+0.057` -> `-0.015`, `val_2026 TLT` $\rho$ `+0.166` -> `-0.144`, `val_2026 TLT NLL 1.391` -> `1.394`).
@@ -167,6 +167,8 @@ Source: `data/evals/macro_v3_master_report.json` (`scripts/compare_all_v3.py`, 4
 | `zs_small_probs_bayes_zonly` | SPY | `25` / `25` | `5/6` / `5/6` | `+0.211` / `+0.829` | `-0.00289` / `-0.00294` | `0.142` / `0.129` | `0.953` |
 | `zs_small_probs_bayes_zonly` | **TLT** | `24` / `23` | **`1/7` / `2/8`** | `-0.271` / `-0.214` | `+0.00218` / `+0.00198` | `0.059` / `0.112` | **`0.020`** |
 
+*(On `val_2026` `DAY_VOL`, `small_rl_cispo_probs_bayes` copied `24/31` (`77.4%`) within `0.025` of the 2-dp prior, with `1/7` override wins, $\Delta\text{RPS} = +0.00068$, DM $p = 0.426$.)*
+
 ### 4.3 `val_2026` Summary (`2026-01..05`, $n=31$)
 
 - **SPY top date-masked:** `zs_small_v3_bayes_nodate[Tcal]` (`+0.407`, `RPS 0.11540`), `zs_small_probs_nodate` (`+0.333`, `RPS 0.11677`, `NLL 1.263`), `zs_small_v3_nodate[Tcal]` (`+0.381`, `RPS 0.11838`), `small_dpo_nodate[Tcal]` (`+0.418`, `RPS 0.11891`), `zs_small_probs_zonly` (`+0.349`, `RPS 0.11933`), `zs_small_probs_bayes_zonly` (`+0.383`, `RPS 0.11987`), `small_rl_cispo_probs_bayes` (`+0.408`, `RPS 0.12008`), `small_rl_cispo_probs_bayes_zonly` (`+0.374`, `RPS 0.12036`); all beat `bayes_hier_gls_exp` (`+0.366`, `RPS 0.12276`).
@@ -193,7 +195,7 @@ Source: `data/evals/macro_v3_master_report.json` (`scripts/compare_all_v3.py`, 4
 
 ## 5. Recipe Diagnostics & Failure Modes
 
-- **STaR CoT SFT (`mini_star_cot_nodate-step16`):** Truncated `100%` at `1024` tokens during greedy sampling; unthinking `compute_logprobs` is OOD (`SPY` $\rho$ `-0.162` raw / `-0.129` `[Tcal]`; `run_star_cot` early-stopped on no-thinking `tc.forward` groups). After fixing closing-delimiter dilution ($1/n_{\text{think}}$ via `think_close_weight=1.0`, `think_min_tok_weight=0.15`), `Qwen3.5` `bw=0` `<think>` masking, and cached delimiter artifacts in `build_cot_sft_datum` (`news_impact/post_train_v3.py`), a 16-step check on `Inkling-2-Mini:peft:65536:free` (`lr=5e-5`, 184 traces, mean 168.3 thinking tokens) still truncated `10/10` at `max_tokens=384` because base `Mini` emits `450-1024+` thinking tokens (`53.5%` truncated at 1024).
+- **STaR CoT SFT (`mini_star_cot_nodate-step16`):** Truncated `100%` at `1024` tokens during greedy sampling; unthinking `compute_logprobs` is OOD (`SPY` $\rho$ `-0.162` raw / `-0.129` `[Tcal]`; `run_star_cot` early-stopped on no-thinking `tc.forward` groups). After fixing closing-delimiter dilution ($1/n_{\text{think}}$ via `think_close_weight=1.0`, `think_min_tok_weight=0.15`), `Qwen3.5` `bw=0` `<think>` masking, and cached delimiter artifacts in `build_cot_sft_datum` (`news_impact/post_train_v3.py`), a 16-step check on `Inkling-2-Mini:peft:65536:free` (`lr=5e-5`, 184 traces, mean 168.3 thinking tokens) still truncated `10/10` at `max_tokens=384` because base `Mini` emits `450-1024+` thinking tokens (`72.5%`, `103/142`, hit `stop_reason='length'` at `1024`, mean `985.1` tokens, `53.5%`, `76/142`, unparseable; `val_2026`: `61.3%`, `19/31`).
 - **DPO likelihood displacement (`mini_dpo_nodate`, `small_dpo_nodate`):** Under noisy pairs (`w_nll=0.10`), `mini_dpo_nodate` `chosen_reward` drifted `+0.10` -> `-0.45` -> `-0.65` while `rejected_reward` dropped `-0.18` -> `-1.22` -> `-2.10` (raw `es_nll_comp`: `6.74` -> `14.46`, `6.65` at step 12). Early-stopped step 12 preserved ranking (`SPY +0.092` -> `+0.099`, `TLT +0.144` -> `+0.183`, `SPY RPS_cal 0.15655` -> `0.14650`); `small_dpo_nodate[Tcal]` kept `TLT +0.333` (`val_2026 SPY +0.418`).
 - **Prefill-trained custom losses (`rps_kl`, `distill_kl`, `dpo`) on `Inkling-2-Mini`:** Because training prefilled `<|message_model|><|content_text|>`, bare-prompt greedy sampling triggered `<|content_thinking|>` and truncated `142/142` at `max_tokens=96`. Enabling `prefill_text=True` resolved this (`5/5`, `stop_reason='stop'` on saved checkpoints). `mini_distill_small_bayes` (off-policy forward-KL bucket distillation, distinct from reverse-KL on-policy distillation) cut raw `SPY RPS 0.19867` -> `0.14789` ($T_{\text{SPY}}=0.87, T_{\text{VOL}}=1.01$, $T_{\text{TLT}}=25.00^*$) without recovering `Small` ranking (`SPY -0.006, TLT +0.129`).
 - **Interrupted runs (Dec 6 22:31 PT server restart):** `mini_rps_kl_nodate` evaluated step `16/31`; `mini_rl_cispo_probs` evaluated step `12/24`; `mini_rl_cispo_discrete` (`8/24`, step 6 below step 0) was excluded.
@@ -203,7 +205,7 @@ Source: `data/evals/macro_v3_master_report.json` (`scripts/compare_all_v3.py`, 4
 ## 6. Compute Budget & Retained Checkpoints
 
 - **Prepaid experiment budget:** `$50.00` cap (per-run warning threshold `>$10`; largest single-run uncached estimate was `$5.35` for `mini_distill_small_bayes`).
-- **Estimated compute spend (uncached token rates):** `$34.95` total (`$34.59` across all 48 non-test development runs + `$0.3552` for the 9-run one-shot sealed test evaluation). Early-stopping evaluations used prefix-cached sampling logprobabilities (`save_weights_and_get_sampling_client()` + `compute_logprobs(..., prompt_logprobs_last_n=...)`) rather than full training-pass forward evaluations.
+- **Estimated compute spend (uncached token rates):** `$34.95` total (`$34.59` across all 48 non-test development runs + `$0.3552` for the 9-run one-shot sealed test evaluation). Verbalized-probability RL (`rl_grpo_probs`) evaluated rollouts and early stopping via `save_weights_and_get_sampling_client()`, and post-hoc/reference logprobability scoring used `compute_logprobs(..., prompt_logprobs_last_n=...)`; SFT, DPO, `rps_kl`, `distill_kl`, and `star_cot` early-stopping checks ran via `TrainingClient.forward()`.
 - **Retained checkpoints (`3` finalist adapters, `8.72 GB` total after pruning `14` superseded runs):**
   1. `small_rl_cispo_probs_bayes-step4` (`4.17 GB`, primary candidate)
   2. `small_sft_bayes_nodate_lr2e5-step36` (`4.17 GB`, actual `peak_lr = 2.5e-5`)
@@ -248,6 +250,7 @@ Frozen before reading `data/labels_macro_v3/test.jsonl` (all strictly date-maske
 
 ---
 
+<a id="sealed-test"></a>
 ## 9. One-Shot Sealed Test Evaluation (`2026-06-02..2026-11-30`, $n=50$)
 
 Source: `scripts/eval_sealed_test_v3.py` -> `data/evals/macro_v3_sealed_test.json` (`--confirm-sealed-test --confirm-vendor-terms`, uncached cost `$0.3552`, `0/200` prompt leaks across 4 prompt sets, `0.00%` (`0/50`) parse fails across 9 runs). Bucket boundaries and `es_2023` SFT temperatures stayed frozen; Bayesian baselines fit pre-test (`session < "2026-06-01"`, $n=742$). At $n=50$, 80% power ($\alpha=0.05$) requires $\lvert\rho\rvert = 0.387$.

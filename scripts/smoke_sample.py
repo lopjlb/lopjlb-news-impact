@@ -1,8 +1,7 @@
 """One async sample from the free Inkling tier. Prints the reply, not the credential.
 
-Inkling uses `tml_renderers` (H200k) rather than a Hugging Face tokenizer;
-`sampling_client.get_tokenizer()` raises, so render with `tml_renderers.Inkling2`
-(or `tinker_cookbook.tokenizer_utils.get_tokenizer`) and decode accordingly.
+Inkling uses `tml_renderers` (H200k). Render prompts with `tml_renderers.Inkling2`
+(or `tinker_cookbook.tokenizer_utils.get_tokenizer`) and decode with that tokenizer.
 """
 
 from __future__ import annotations
@@ -20,8 +19,6 @@ MODEL_ID = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 async def main() -> None:
     service_client = tinker.ServiceClient(display_name="lopjlb-news-impact-smoke")
     sampling_client = await service_client.create_sampling_client(base_model=MODEL_ID)
-    # effort=0 inserts "Thinking effort level: 0". Inkling 2 Mini still
-    # writes a short thinking trace before the answer.
     renderer = Inkling2(effort=0)
     spans, _parser = renderer.render_for_completion(
         [

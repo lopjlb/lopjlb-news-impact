@@ -805,7 +805,7 @@ async def run_sft(args: argparse.Namespace) -> dict:
     include_es_sample = bool(getattr(args, "save_es_eval", False) or family != "inkling2")
     n_eval_rows = sum(len(rs) for rs in eval_sets.values()) + (len(es_rows) if include_es_sample else 0)
     avg_prompt = int(train_tok_ep / max(1, len(train_rows)))
-    # Tinker bills TrainingClient.forward() at the full `training` token rate (no prefix-cache discount).
+    # Count forward() early-stopping passes under training-token budget.
     est_prefill = n_eval_rows * (avg_prompt + 13 * (avg_prompt + 30))
     est_sample = n_eval_rows * 64
     est_train = train_tok_ep * args.epochs + es_tok_total * n_es_evals
