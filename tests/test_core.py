@@ -140,7 +140,9 @@ class TestCorePipeline(unittest.TestCase):
     def test_repo_hygiene_and_deterministic_svgs(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("!", re.sub(r"!\[[^\]]*\]\([^)]*\)", "", readme))
-        self.assertNotIn("\\operatorname", readme)
+        self.assertIsNone(re.search(r"\\(?:operatorname|DeclareMathOperator|newcommand|renewcommand|def|let|hbox)\b|\$\$", readme))
+        for block in re.findall(r"```math\n(.*?)\n```", readme, flags=re.S):
+            self.assertIsNone(re.search(r"<[A-Za-z]", block))
         for p in [ROOT / "README.md", *sorted((ROOT / "docs" / "figures").glob("*.svg"))]:
             txt = p.read_text(encoding="utf-8")
             for bad in ("\u2014", "\u2013", "/home/", "/mnt/", "/Users/"):
