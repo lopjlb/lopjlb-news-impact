@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="Figure 2: Contamination masking and sign-flip counterfactual audit">
+  <title>Figure 2: Contamination masking and sign-flip counterfactual audit</title>
+  <style>
+    .t-title { font-family: 'Newsreader', 'Source Serif 4', Georgia, 'Liberation Serif', serif; font-size: 19px; font-weight: 600; fill: #161615; letter-spacing: -0.01em; }
+    .t-kicker { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, 'Liberation Mono', monospace; font-size: 10px; font-weight: 600; fill: #2B59C3; letter-spacing: 0.08em; text-transform: uppercase; }
+    .t-sub { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 12px; fill: #6B6E76; }
+    .t-panel { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 12.5px; font-weight: 600; fill: #161615; }
+    .t-panelsub { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 10.5px; fill: #6B6E76; }
+    .t-label { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 11px; fill: #3F4147; }
+    .t-label-b { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 11px; font-weight: 600; fill: #161615; }
+    .t-tick { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, 'Liberation Mono', monospace; font-size: 10px; fill: #6B6E76; }
+    .t-val { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, 'Liberation Mono', monospace; font-size: 10px; fill: #3F4147; }
+    .t-val-b { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, 'Liberation Mono', monospace; font-size: 10px; font-weight: 600; fill: #161615; }
+    .halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }
+    .halo-p { paint-order: stroke; stroke: #FAF9F6; stroke-width: 3.5px; stroke-linejoin: round; }
+    .t-foot { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 9.6px; fill: #6B6E76; }
+    .t-leg { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Liberation Sans', sans-serif; font-size: 10.5px; fill: #3F4147; }
+  </style>
+  <rect x="0.5" y="0.5" width="959" height="439" rx="6" fill="#FFFFFF" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="32" y="28" class="t-kicker">Figure 2  ·  Contamination &amp; Causality Audit</text>
+  <text x="32" y="51" class="t-title">Inkling-2 models flip signs causally, yet carry date and raw-level TLT sensitivity</text>
+  <text x="32" y="69" class="t-sub">Masking tiers on dev_2024_2025 (n = 142, es_2023 temperature-calibrated logprobs) and sign-flip counterfactuals on highest-|z| sessions (n = 40).</text>
+  <line x1="32" y1="81" x2="928" y2="81" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="32" y="106" class="t-panel">A. Masking-tier Spearman rho (dev_2024_2025, n = 142)</text>
+  <text x="32" y="121" class="t-panelsub">Removing dates cuts both targets; removing raw levels cuts TLT sharply</text>
+  <rect x="72" y="168" width="188" height="192" fill="#FAF9F6" stroke="none"/>
+  <text x="166.0" y="160" text-anchor="middle" class="t-label-b">SPY gap</text>
+  <line x1="72" y1="360.0" x2="260" y2="360.0" stroke="#ECE9E2" stroke-width="0.9"/>
+  <text x="65" y="363.5" text-anchor="end" class="t-tick">-0.10</text>
+  <line x1="72" y1="326.9" x2="260" y2="326.9" stroke="#C9C5BB" stroke-width="1.1"/>
+  <text x="65" y="330.4" text-anchor="end" class="t-tick">0.00</text>
+  <line x1="72" y1="293.8" x2="260" y2="293.8" stroke="#ECE9E2" stroke-width="0.9"/>
+  <text x="65" y="297.3" text-anchor="end" class="t-tick">+0.10</text>
+  <line x1="72" y1="260.7" x2="260" y2="260.7" stroke="#ECE9E2" stroke-width="0.9"/>
+  <text x="65" y="264.2" text-anchor="end" class="t-tick">+0.20</text>
+  <line x1="72" y1="227.6" x2="260" y2="227.6" stroke="#ECE9E2" stroke-width="0.9"/>
+  <text x="65" y="231.1" text-anchor="end" class="t-tick">+0.30</text>
+  <line x1="72" y1="194.5" x2="260" y2="194.5" stroke="#ECE9E2" stroke-width="0.9"/>
+  <text x="65" y="198.0" text-anchor="end" class="t-tick">+0.40</text>
+  <line x1="72" y1="266.2" x2="260" y2="266.2" stroke="#1B7F79" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <text x="76" y="277.2" text-anchor="start" class="t-tick halo-p" style="font-size:8.2px;fill:#1B7F79;">Bayes +0.18</text>
+  <text x="96.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3</text>
+  <text x="96.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(dated)</text>
+  <text x="166.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3_nodate</text>
+  <text x="166.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(slot only)</text>
+  <text x="236.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3_zonly</text>
+  <text x="236.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(z-scores)</text>
+  <polyline points="96.0,242.0 166.0,272.8 236.0,264.7" fill="none" stroke="#2B59C3" stroke-width="2.3"/>
+  <circle cx="96.0" cy="242.0" r="3.8" fill="#2B59C3"/>
+  <text x="96.0" y="233.0" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.26</text>
+  <circle cx="166.0" cy="272.8" r="3.8" fill="#2B59C3"/>
+  <text x="166.0" y="286.8" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.16</text>
+  <circle cx="236.0" cy="264.7" r="3.8" fill="#2B59C3"/>
+  <text x="236.0" y="255.7" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.19</text>
+  <polyline points="96.0,287.0 166.0,296.5 236.0,282.8" fill="none" stroke="#B87314" stroke-width="1.9"/>
+  <circle cx="96.0" cy="287.0" r="3.8" fill="#B87314"/>
+  <circle cx="166.0" cy="296.5" r="3.8" fill="#B87314"/>
+  <circle cx="236.0" cy="282.8" r="3.8" fill="#B87314"/>
+  <text x="236.0" y="296.8" text-anchor="middle" class="t-tick halo-p" style="font-size:8.4px;fill:#B87314;">+0.13</text>
+  <polyline points="96.0,338.6 166.0,342.1" fill="none" stroke="#7A7E87" stroke-width="1.7"/>
+  <circle cx="96.0" cy="338.6" r="3.8" fill="#7A7E87"/>
+  <circle cx="166.0" cy="342.1" r="3.8" fill="#7A7E87"/>
+  <text x="166.0" y="356.1" text-anchor="middle" class="t-tick halo-p" style="font-size:8.4px;fill:#7A7E87;">-0.05</text>
+  <line x1="72" y1="360" x2="260" y2="360" stroke="#C9C5BB" stroke-width="1"/>
+  <rect x="294" y="168" width="188" height="192" fill="#FAF9F6" stroke="none"/>
+  <text x="388.0" y="160" text-anchor="middle" class="t-label-b">TLT gap</text>
+  <line x1="294" y1="360.0" x2="482" y2="360.0" stroke="#ECE9E2" stroke-width="0.9"/>
+  <line x1="294" y1="326.9" x2="482" y2="326.9" stroke="#C9C5BB" stroke-width="1.1"/>
+  <line x1="294" y1="293.8" x2="482" y2="293.8" stroke="#ECE9E2" stroke-width="0.9"/>
+  <line x1="294" y1="260.7" x2="482" y2="260.7" stroke="#ECE9E2" stroke-width="0.9"/>
+  <line x1="294" y1="227.6" x2="482" y2="227.6" stroke="#ECE9E2" stroke-width="0.9"/>
+  <line x1="294" y1="194.5" x2="482" y2="194.5" stroke="#ECE9E2" stroke-width="0.9"/>
+  <line x1="294" y1="248.3" x2="482" y2="248.3" stroke="#1B7F79" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <text x="298" y="259.3" text-anchor="start" class="t-tick halo-p" style="font-size:8.2px;fill:#1B7F79;">Bayes +0.24</text>
+  <text x="318.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3</text>
+  <text x="318.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(dated)</text>
+  <text x="388.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3_nodate</text>
+  <text x="388.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(slot only)</text>
+  <text x="458.0" y="375" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">v3_zonly</text>
+  <text x="458.0" y="386" text-anchor="middle" class="t-tick" style="font-size:8px;">(z-scores)</text>
+  <polyline points="318.0,186.8 388.0,206.9 458.0,249.5" fill="none" stroke="#2B59C3" stroke-width="2.3"/>
+  <circle cx="318.0" cy="186.8" r="3.8" fill="#2B59C3"/>
+  <text x="318.0" y="177.8" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.42</text>
+  <circle cx="388.0" cy="206.9" r="3.8" fill="#2B59C3"/>
+  <text x="388.0" y="197.9" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.36</text>
+  <circle cx="458.0" cy="249.5" r="3.8" fill="#2B59C3"/>
+  <text x="458.0" y="240.5" text-anchor="middle" class="t-tick halo-p" style="font-size:8.6px;fill:#2B59C3;font-weight:600;">+0.23</text>
+  <polyline points="318.0,271.6 388.0,279.2 458.0,311.2" fill="none" stroke="#B87314" stroke-width="1.9"/>
+  <circle cx="318.0" cy="271.6" r="3.8" fill="#B87314"/>
+  <circle cx="388.0" cy="279.2" r="3.8" fill="#B87314"/>
+  <circle cx="458.0" cy="311.2" r="3.8" fill="#B87314"/>
+  <text x="458.0" y="325.2" text-anchor="middle" class="t-tick halo-p" style="font-size:8.4px;fill:#B87314;">+0.05</text>
+  <polyline points="318.0,312.2 388.0,287.7" fill="none" stroke="#7A7E87" stroke-width="1.7"/>
+  <circle cx="318.0" cy="312.2" r="3.8" fill="#7A7E87"/>
+  <circle cx="388.0" cy="287.7" r="3.8" fill="#7A7E87"/>
+  <text x="388.0" y="301.7" text-anchor="middle" class="t-tick halo-p" style="font-size:8.4px;fill:#7A7E87;">+0.12</text>
+  <line x1="294" y1="360" x2="482" y2="360" stroke="#C9C5BB" stroke-width="1"/>
+  <circle cx="76" cy="136" r="3.6" fill="#2B59C3"/>
+  <text x="84" y="139.5" class="t-leg" style="font-size:10px;">Inkling-2-Small</text>
+  <circle cx="196.0" cy="136" r="3.6" fill="#B87314"/>
+  <text x="204.0" y="139.5" class="t-leg" style="font-size:10px;">Inkling-2-Mini</text>
+  <circle cx="310.0" cy="136" r="3.6" fill="#7A7E87"/>
+  <text x="318.0" y="139.5" class="t-leg" style="font-size:10px;">Qwen3.5-9B (no zonly)</text>
+  <line x1="510" y1="98" x2="510" y2="392" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="532" y="106" class="t-panel">B. Sign-flip counterfactuals (v3_nodate, n = 40)</text>
+  <text x="532" y="121" class="t-panelsub">Macro directional consistency when surprise signs are negated</text>
+  <line x1="668.0" y1="168" x2="668.0" y2="360" stroke="#ECE9E2" stroke-width="0.9" />
+  <text x="668.0" y="376" text-anchor="middle" class="t-tick">0%</text>
+  <line x1="718.0" y1="168" x2="718.0" y2="360" stroke="#ECE9E2" stroke-width="0.9" />
+  <text x="718.0" y="376" text-anchor="middle" class="t-tick">25%</text>
+  <line x1="768.0" y1="168" x2="768.0" y2="360" stroke="#C9C5BB" stroke-width="1.0" stroke-dasharray="3,3"/>
+  <text x="768.0" y="376" text-anchor="middle" class="t-tick">50%</text>
+  <line x1="818.0" y1="168" x2="818.0" y2="360" stroke="#ECE9E2" stroke-width="0.9" />
+  <text x="818.0" y="376" text-anchor="middle" class="t-tick">75%</text>
+  <line x1="868.0" y1="168" x2="868.0" y2="360" stroke="#ECE9E2" stroke-width="0.9" />
+  <text x="868.0" y="376" text-anchor="middle" class="t-tick">100%</text>
+  <text x="768.0" y="388" text-anchor="middle" class="t-tick" style="font-size:8.5px;">chance (50%)</text>
+  <text x="928" y="160" text-anchor="end" class="t-tick" style="font-size:9px;fill:#3F4147;">rho(orig,flip)</text>
+  <text x="768.0" y="160" text-anchor="middle" class="t-tick" style="font-size:9px;fill:#3F4147;">direction consistency</text>
+  <text x="656" y="195.0" text-anchor="end" class="t-label-b">Inkling-2-Small</text>
+  <text x="656" y="208.0" text-anchor="end" class="t-tick" style="font-size:8.5px;">594B / 17B MoE</text>
+  <rect x="668" y="179.0" width="180.0" height="18" rx="2" fill="#2B59C3"/>
+  <text x="843.0" y="191.5" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">90%</text>
+  <text x="928" y="191.5" text-anchor="end" class="t-tick" style="fill:#2B59C3;font-size:9.5px;">-0.84</text>
+  <rect x="668" y="200.0" width="200.0" height="18" rx="2" fill="#1B7F79"/>
+  <text x="863.0" y="212.5" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">100.0%</text>
+  <text x="928" y="212.5" text-anchor="end" class="t-tick" style="fill:#1B7F79;font-size:9.5px;">-0.95</text>
+  <text x="656" y="252.3" text-anchor="end" class="t-label-b">Inkling-2-Mini</text>
+  <text x="656" y="265.3" text-anchor="end" class="t-tick" style="font-size:8.5px;">26.4B / 5.4B* looped MoE</text>
+  <rect x="668" y="236.3" width="170.0" height="18" rx="2" fill="#2B59C3"/>
+  <text x="833.0" y="248.8" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">85%</text>
+  <text x="928" y="248.8" text-anchor="end" class="t-tick" style="fill:#2B59C3;font-size:9.5px;">-0.82</text>
+  <rect x="668" y="257.3" width="186.2" height="18" rx="2" fill="#1B7F79"/>
+  <text x="849.2" y="269.8" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">93.1%</text>
+  <text x="928" y="269.8" text-anchor="end" class="t-tick" style="fill:#1B7F79;font-size:9.5px;">-0.74</text>
+  <text x="656" y="309.7" text-anchor="end" class="t-label-b">Qwen3.5-9B</text>
+  <text x="656" y="322.7" text-anchor="end" class="t-tick" style="font-size:8.5px;">9B dense</text>
+  <rect x="668" y="293.7" width="20.0" height="18" rx="2" fill="#C44E2D"/>
+  <text x="693.0" y="306.2" class="t-tick" style="fill:#C44E2D;font-weight:600;font-size:9.2px;">10% (inv.)</text>
+  <text x="928" y="306.2" text-anchor="end" class="t-tick" style="fill:#C44E2D;font-size:9.5px;">-0.52</text>
+  <rect x="668" y="314.7" width="158.6" height="18" rx="2" fill="#1B7F79"/>
+  <text x="821.6" y="327.2" text-anchor="end" class="t-tick" style="fill:#FFFFFF;font-weight:600;font-size:9.2px;">79.3%</text>
+  <text x="928" y="327.2" text-anchor="end" class="t-tick" style="fill:#C44E2D;font-size:9.5px;">+0.48</text>
+  <line x1="668" y1="168" x2="668" y2="360" stroke="#C9C5BB" stroke-width="1"/>
+  <rect x="668" y="131" width="9" height="9" rx="1.5" fill="#2B59C3"/>
+  <text x="681" y="139.5" class="t-leg" style="font-size:10px;">SPY CPI (n=20)</text>
+  <rect x="768" y="131" width="9" height="9" rx="1.5" fill="#1B7F79"/>
+  <text x="781" y="139.5" class="t-leg" style="font-size:10px;">TLT macro (n=29)</text>
+  <line x1="32" y1="406" x2="928" y2="406" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="32" y="422" class="t-foot">Source: macro_v3_master_report.json  ·  Ideal anti-correlation: rho = -1.00; Qwen3.5-9B TLT flip rate is 2.5%.</text>
+  <text x="928" y="422" text-anchor="end" class="t-foot">*3.4B per pass; 5.4B effective (3x looped middle layers)</text>
+</svg>

@@ -1,7 +1,8 @@
 """One async sample from the free Inkling tier. Prints the reply, not the credential.
 
-Inkling has no Hugging Face tokenizer. get_tokenizer() raises. Render with
-tml_renderers.Inkling2 and decode with that renderer's tokenizer.
+Inkling uses `tml_renderers` (H200k) rather than a Hugging Face tokenizer;
+`sampling_client.get_tokenizer()` raises, so render with `tml_renderers.Inkling2`
+(or `tinker_cookbook.tokenizer_utils.get_tokenizer`) and decode accordingly.
 """
 
 from __future__ import annotations

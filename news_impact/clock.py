@@ -3,9 +3,9 @@
 The FMP economic calendar stores a naive time that matches UTC. A US CPI row
 at 13:30 is the 08:30 America/New_York release.
 
-FMP news `publishedDate` is also naive, and it is not UTC. The 2026-12-06 Fox
-Business check in DX_LOG.md is 35 minutes after the Eastern byline, not five
-hours away. Headline times are read as America/New_York.
+FMP news `publishedDate` is also naive, and it is not UTC. A 2026-12-06 Fox
+Business timestamp audit logged `publishedDate` 35 minutes after the Eastern
+byline, not five hours away. Headline times are read as America/New_York.
 """
 
 from __future__ import annotations

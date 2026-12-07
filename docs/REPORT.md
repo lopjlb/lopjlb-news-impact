@@ -1,8 +1,8 @@
 # LOPJLB News Impact: `macro_v3` Research & Post-Training Report
 
-[Paper Summary (`README.md`)](../README.md) · [Tinker Platform Notes (`TINKER_DX.md`)](TINKER_DX.md)
+[Paper Summary (`README.md`)](../README.md) · [Appendix: What Didn't Work (`APPENDIX.md`)](APPENDIX.md)
 
-> **Research benchmark only.** Not an auto-trader, execution advice, or investment advice. Equations and model specifications live in [README.md §2](../README.md#2-methodology--statistical-audit).
+> **Research benchmark only.** Not an auto-trader, execution advice, or investment advice. Headline method and figures live in [README.md](../README.md); full equations, negative-result diagnostics, and the hyperparameter ledger live in [APPENDIX.md](APPENDIX.md).
 >
 > **Sealed Test Status:** `data/labels_macro_v3/test.jsonl` (`2026-06-02..2026-11-30`, $n=50$ unique sessions) was evaluated once on `2026-12-07` on the pre-registered slate (`scripts/eval_sealed_test_v3.py` -> `data/evals/macro_v3_sealed_test.json`). Sections 3-5 cover non-test development splits (`es_2023` $n=76$, `dev_2024_2025` $n=142$, `val_2026` $n=31$); Section 9 covers the one-shot `test` run. `v1`/`v2` test splits (`data/labels/*test*.jsonl`, `data/labels_v2/*test*.jsonl`) remain untouched.
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-We benchmarked three active Tinker model families (`thinkingmachines/Inkling-2-Small` 594B/17B MoE, `thinkingmachines/Inkling-2-Mini` 26.4B/5.4B MoE, `Qwen/Qwen3.5-9B` 9B dense; active in `models.json`, excluding Dec 14 retiring models) across six post-training recipes against a 12-year hierarchical Empirical Bayes baseline (`bayes_hier_gls`, `har_vix`).
+We benchmarked three active open-weight model families (`thinkingmachines/Inkling-2-Small` 594B/17B MoE, `thinkingmachines/Inkling-2-Mini` 26.4B sparse looped MoE with 3.4B per-pass / 5.4B effective active parameters across 3x looped middle layers, `Qwen/Qwen3.5-9B` 9B dense) across six post-training recipes against a 12-year hierarchical Empirical Bayes baseline (`bayes_hier_gls`, `har_vix`).
 
 ### Headline Findings
 
@@ -20,8 +20,8 @@ We benchmarked three active Tinker model families (`thinkingmachines/Inkling-2-S
    - **Sign-flip counterfactuals ($n=40$, `v3_nodate`):** negating surprises and $z$-scores yielded `Inkling-2-Small` `TLT` $\rho_{\text{orig,flip}} = -0.950$ (`100.0%`, `29/29`), `SPY` $-0.836$ (`90.0%`, `18/20`); `Inkling-2-Mini` `TLT` $-0.744$ (`93.1%`, `27/29`), `SPY` $-0.823$ (`85.0%`, `17/20`); `Qwen/Qwen3.5-9B` `SPY` `10.0%` (`2/20`, inverted beat heuristic), `TLT` `79.3%` (`23/29`, `2.5%` flip rate).
    - On `val_2026` (`2026-01..05`, $n=31$), masking raised `Inkling-2-Small` `SPY` $\rho$ (`v3 +0.371` -> `v3_nodate +0.381` -> `v3_zonly +0.386` -> `v3_bayes_nodate +0.407`, `RPS 0.11540` vs Bayes `0.12276`).
 
-2. **Cookbook `get_lr` erases ranking under $R^2 \approx 2\%$:**
-   - Prefix-free SFT on `Inkling-2-Mini` ($n=493$) monotonically degraded `TLT` $\rho$ with LR: `lr=4e-5` `+0.300` -> `lr=3e-4` `+0.171` -> `lr=5e-4` `+0.013`; `SPY` $\rho$ fell from `+0.162` to `-0.047` / `-0.042`. Even `lr=2e-5` on `Small` lowered `TLT` $\rho$ (`+0.362` -> `+0.255`) while calibrating scale (`SPY` raw RPS `0.1778` -> `0.1449`).
+2. **Pretraining-scale SFT learning rates erase ranking under $R^2 \approx 2\%$:**
+   - Prefix-free SFT on `Inkling-2-Mini` ($n=493$) degraded `TLT` $\rho$ as peak LR approached the pretraining-calibrated sweep start (`get_lr = 5.4e-4`): `lr=4e-5` (`r=8`, 2 ep, `v3_nodate`) `+0.300` -> `lr=3e-4` (`r=16`, 5 ep, dated `v3`) `+0.171` -> `lr=5e-4` (`r=32`, 5 ep, dated `v3`) `+0.013`; `SPY` $\rho$ fell from `-0.016` to `-0.047` / `-0.042` (zero-shot `v3_nodate` `+0.092`). Even `lr=2e-5` on `Small` lowered `TLT` $\rho$ (`+0.362` -> `+0.255`) while calibrating scale (`SPY` raw RPS `0.1778` -> `0.1449`); note `small_sft_bayes_nodate_lr2e5` used `peak_lr = 2.5e-5`.
    - On `Qwen/Qwen3.5-9B`, low-LR hybrid Bayes SFT (`lr=4e-5`, `0.09 GB`, 6 min) improved all metrics on `dev_2024_2025` (`SPY RPS 0.16064` -> `0.14518`, `TLT` $\rho$ `-0.008` -> `+0.152`, `VOL` `53.5%` -> `59.2%`) and `val_2026` (`SPY RPS 0.15213` -> `0.12811`, `TLT` $\rho$ `-0.182` -> `+0.298`, `VOL` `48.4%` -> `61.3%`).
 
 3. **Token `compute_logprobs` are `4x-17x` overconfident; verbalized probability vectors run calibrated at $T=1.0$ (`13x` fewer RPCs):**
@@ -195,24 +195,19 @@ Source: `data/evals/macro_v3_master_report.json` (`scripts/compare_all_v3.py`, 4
 
 - **STaR CoT SFT (`mini_star_cot_nodate-step16`):** Truncated `100%` at `1024` tokens during greedy sampling; unthinking `compute_logprobs` is OOD (`SPY` $\rho$ `-0.162` raw / `-0.129` `[Tcal]`; `run_star_cot` early-stopped on no-thinking `tc.forward` groups). After fixing closing-delimiter dilution ($1/n_{\text{think}}$ via `think_close_weight=1.0`, `think_min_tok_weight=0.15`), `Qwen3.5` `bw=0` `<think>` masking, and cached delimiter artifacts in `build_cot_sft_datum` (`news_impact/post_train_v3.py`), a 16-step check on `Inkling-2-Mini:peft:65536:free` (`lr=5e-5`, 184 traces, mean 168.3 thinking tokens) still truncated `10/10` at `max_tokens=384` because base `Mini` emits `450-1024+` thinking tokens (`53.5%` truncated at 1024).
 - **DPO likelihood displacement (`mini_dpo_nodate`, `small_dpo_nodate`):** Under noisy pairs (`w_nll=0.10`), `mini_dpo_nodate` `chosen_reward` drifted `+0.10` -> `-0.45` -> `-0.65` while `rejected_reward` dropped `-0.18` -> `-1.22` -> `-2.10` (raw `es_nll_comp`: `6.74` -> `14.46`, `6.65` at step 12). Early-stopped step 12 preserved ranking (`SPY +0.092` -> `+0.099`, `TLT +0.144` -> `+0.183`, `SPY RPS_cal 0.15655` -> `0.14650`); `small_dpo_nodate[Tcal]` kept `TLT +0.333` (`val_2026 SPY +0.418`).
-- **Prefill-trained custom losses (`rps_kl`, `distill_kl`, `dpo`) on `Inkling-2-Mini`:** Because training prefilled `<|message_model|><|content_text|>`, bare-prompt greedy sampling triggered `<|content_thinking|>` and truncated `142/142` at `max_tokens=96`. Enabling `prefill_text=True` resolved this (`5/5`, `stop_reason='stop'` on saved checkpoints). `mini_distill_small_bayes` cut raw `SPY RPS 0.19867` -> `0.14789` ($T_{\text{SPY}}=0.87, T_{\text{VOL}}=1.01$, $T_{\text{TLT}}=25.00^*$) without recovering `Small` ranking (`SPY -0.006, TLT +0.129`).
+- **Prefill-trained custom losses (`rps_kl`, `distill_kl`, `dpo`) on `Inkling-2-Mini`:** Because training prefilled `<|message_model|><|content_text|>`, bare-prompt greedy sampling triggered `<|content_thinking|>` and truncated `142/142` at `max_tokens=96`. Enabling `prefill_text=True` resolved this (`5/5`, `stop_reason='stop'` on saved checkpoints). `mini_distill_small_bayes` (off-policy forward-KL bucket distillation, distinct from reverse-KL on-policy distillation) cut raw `SPY RPS 0.19867` -> `0.14789` ($T_{\text{SPY}}=0.87, T_{\text{VOL}}=1.01$, $T_{\text{TLT}}=25.00^*$) without recovering `Small` ranking (`SPY -0.006, TLT +0.129`).
 - **Interrupted runs (Dec 6 22:31 PT server restart):** `mini_rps_kl_nodate` evaluated step `16/31`; `mini_rl_cispo_probs` evaluated step `12/24`; `mini_rl_cispo_discrete` (`8/24`, step 6 below step 0) was excluded.
 
 ---
 
-## 6. Budget & Tinker Checkpoint Inventory
+## 6. Compute Budget & Retained Checkpoints
 
-- **Prepaid budget:** `$50.00` cap (warn threshold `>$10`/run; highest single-run estimate was `$5.35` for `mini_distill_small_bayes`).
-- **Posted Tinker usage (`tinker billing usage 2026-12-06 2026-12-09`, `cost_data_through: 2026-12-07T00:00:00Z`, buckets through `2026-12-07T14:00:00Z`):** `$18.88` posted (`$18.8771`; `Inkling-2-Mini $12.79`, `Inkling-2-Small $3.70`, `Qwen/Qwen3.5-9B $2.39`, `:free $0.00`, storage `$0.00`; Dec 7 `16:00-18:35Z` buckets still lag).
-- **`tc.forward()` billing reconciliation:** Reconciling exact `Qwen/Qwen3.5-9B` shifted training tokens proved `TrainingClient.forward()` bills at the full `training` rate (no prefix-cache discount), while `sampling_prefill` prefix-caching discounts `90%` on `Inkling-2` (`$0.15` -> `$0.015/M` Mini, `$0.30` -> `$0.03/M` Small) and `80%` on `Qwen/Qwen3.5-9B` (`$0.30` -> `$0.06/M`):
-
-$$2(291{,}893 - 493) + 9(48{,}761 - 76) = 1{,}020{,}965 \text{ tokens} \times \$1.463/\text{M} = \$1.4937$$
-
-  Uncached script estimate sum: `$34.95` (`$34.59` non-test + `$0.3552` sealed test across 9 runs). True-rate projected total: `~$34-$36 / $50.00` (`~$14-$16` headroom).
-- **Checkpoints (`3 / 100`, `8.72 / 100 GB`, `$0.00` storage):** 14 superseded checkpoints (`15.82 GB`, down from `17 / 100`, `24.54 GB`) deleted via `tinker.RestClient()`; finalist adapters (`tinker://<run-id>/sampler_weights/<name>` resolved at runtime or via `--checkpoint`):
-  1. `small_rl_cispo_probs_bayes-step4` (`4.17 GB`)
-  2. `small_sft_bayes_nodate_lr2e5-step36` (`4.17 GB`)
-  3. `mini_rl_cispo_probs-step12` (`0.37 GB`)
+- **Prepaid experiment budget:** `$50.00` cap (per-run warning threshold `>$10`; largest single-run uncached estimate was `$5.35` for `mini_distill_small_bayes`).
+- **Estimated compute spend (uncached token rates):** `$34.95` total (`$34.59` across all 48 non-test development runs + `$0.3552` for the 9-run one-shot sealed test evaluation). Early-stopping evaluations used prefix-cached sampling logprobabilities (`save_weights_and_get_sampling_client()` + `compute_logprobs(..., prompt_logprobs_last_n=...)`) rather than full training-pass forward evaluations.
+- **Retained checkpoints (`3` finalist adapters, `8.72 GB` total after pruning `14` superseded runs):**
+  1. `small_rl_cispo_probs_bayes-step4` (`4.17 GB`, primary candidate)
+  2. `small_sft_bayes_nodate_lr2e5-step36` (`4.17 GB`, actual `peak_lr = 2.5e-5`)
+  3. `mini_rl_cispo_probs-step12` (`0.37 GB`, unanchored 26.4B comparator)
 
 ---
 
@@ -346,10 +341,4 @@ All 50 `2026-06..11` sessions had `prior_CPI >= 3.0%` ($n=50$), and `49/50` had 
 
 ---
 
-## 10. Tinker Platform Notes
-
-Detailed engineering notes live in [`TINKER_DX.md`](TINKER_DX.md):
-- **`TrainingClient.forward()` billing:** Charged at the full `training` rate (`5x` uncached / `~50x` cached `Inkling-2` `sampling_prefill`); switching ES checks to `save_weights_and_get_sampling_client()` + `compute_logprobs` avoids this overhead.
-- **Renderers & H200k tokens:** Masking value+terminator tokens removes H200k's `4:1` `*_big` gradient bias (`gap NLL 1.913 -> 1.547`); `Mini(effort=0)` emits `450-1024+` thinking tokens; `Qwen35.disable_thinking()` requires appending `\n</think>\n\n` at completion; `parser.parse_tokens()` fails on length truncation; `models.json` rejects default `urllib` User-Agent (`403`).
-- **RLVR & calibration:** `loss_fn="cispo"` rejects `"mask"` (mask prompt tokens via `advantages=0.0`); `get_lr` (`4e-4` to `5.4e-4`) overfits $R^2 \approx 2\%$ targets; token `compute_logprobs` need $T=4$-$25$ whereas 3-line probability vectors calibrate at $T=1.0$ (`13x` fewer RPCs).
-- **Packaging:** `tinker-cookbook==0.8.0` pulls `torch` + CUDA (`~2 GB`+) even for sampling-only usage; `get_tokenizer()` raises `RuntimeError` on `Inkling-2`.
+*Further negative-result diagnostics, full equations, hyperparameter ledger, and statistical audits live in [APPENDIX.md](APPENDIX.md).*
