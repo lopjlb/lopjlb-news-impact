@@ -1,189 +1,89 @@
-# Forecasting Macro Releases Under Low Signal-to-Noise
+# LOPJLB Macro News Impact
 
-*Prior-anchored, proper-scoring RLVR against a 12-year causal Empirical Bayes baseline (2014-2026).*
+Scheduled U.S. macro releases carry weak overnight equity/Treasury gap signal and strong same-day volatility predictability, yet LLM post-training fails easily on $n < 1{,}000$ sessions. Across `$34.95` of uncached Tinker runs on `742` historical releases (`2015-2026-05`) and `50` sealed releases (`2026-06..11`), **prior-anchored CISPO RLVR** ranks first in Ranked Probability Score (RPS) on all three targets, while supervised fine-tuning (SFT) reverses out of sample. At $n=50$ (80% power MDE $\lvert\rho\rvert \ge 0.387$), point gains over Empirical Bayes (`0.0004` to `0.0018` RPS, Diebold-Mariano $p \ge 0.17$) remain statistically inconclusive. Full ablation logs live on tag [`archive/full-ablation-v3`](https://github.com/lopjlb/lopjlb-news-impact/tree/archive/full-ablation-v3).
 
-*Research benchmark only. Not investment advice or trade execution.*
+Three choices survive:
+1. **Mask dates and anchor to causal Bayesian priors (`v3_bayes_nodate`, `v3_bayes_zonly`).** Date masking blocks timeline lookup (`dev` `SPY` $\rho$: `0.257 -> 0.163` on `Inkling-2-Small`); expanding NIG and HAR-VIX priors preserve calibration.
+2. **Use `~73`-token verbalized probability vectors.** Token-logprob scoring requires temperatures up to $T=25$, whereas three-line vectors run at $T=1.0$ with `0/50` sealed parse failures.
+3. **Train on-policy with `-RPS` and KL restraint (`CISPO`, rank-8 all-linear LoRA, $\beta_{\text{KL}}=0.05$, 4 steps).** The policy copies the 2-dp prompt prior within $L_1 \le 0.025$ on `78-86%` of `test` (`85-91%` of `dev`) and overrides selectively.
 
-[Appendix: What Didn't Work & Ablations (`docs/APPENDIX.md`)](docs/APPENDIX.md) · [Extended Tables (`docs/REPORT.md`)](docs/REPORT.md)
+## Task, Splits & Method
 
----
+Simultaneous pre-open releases align in `America/New_York` clock order to predict five quantile return buckets (`down_big`, `down`, `flat`, `up`, `up_big`) for dividend-adjusted `SPY` and `TLT` overnight gaps plus three `SPY` daytime Garman-Klass volatility regimes (`low`, `mid`, `high`), using `SPY` open-to-close (`o2c`) as a placebo.
 
-## Summary
-
-Scheduled U.S. macro releases explain roughly $R^2 \approx 2\%$ of overnight equity gap variance. That regime sits far from math or coding benchmarks: each session carries high outcome noise, naive supervised fine-tuning memorizes transient regimes, and raw token logprobabilities are `4x` to `17x` overconfident.
-
-We compare three open-weight models (`Inkling-2-Small`, `Inkling-2-Mini`, `Qwen/Qwen3.5-9B`) against a strictly causal hierarchical Empirical Bayes baseline (`bayes_hier_gls` + `har_vix`, $N=792$ unique non-burn-in sessions, `2015-2026`). Three choices did almost all the work:
-
-1. **Anchor on a calibrated econometric prior.** Passing causal expanding-window Student-$t$ and HAR-VIX probabilities inside the prompt preserves tail scale and stops unanchored drift.
-2. **Replace multi-call logprobabilities with verbalized probability vectors.** Prompting for a compact 3-line distribution (~72 tokens, $T=1.0$) runs calibrated out of the box with zero post-hoc temperature tuning and `0%` parse failures on prior-anchored `Small` and all CISPO-trained runs.
-3. **Train on-policy with a strictly proper scoring rule and tight KL regularization.** Early-stopped CISPO RLVR on negative Ranked Probability Score ($-\text{RPS}$, rank-8 all-linear LoRA, $\beta_{\text{KL}}=0.05$, 4 steps) learns to copy the Bayesian prior on `78-86%` of held-out `test` sessions (`85-91%` on `dev`) and override selectively on high-conviction clusters.
-
-On the frozen one-shot `2026` H2 test set ($n=50$), prior-anchored CISPO RLVR ranks first in point RPS on all three targets (`SPY` gap, `TLT` gap, `SPY` daily volatility), while one-hot SFT checkpoints reverse directionally out of sample. Point gains over Empirical Bayes are small (`0.0004` to `0.0018` RPS) and statistically inconclusive at $n=50$ ($p \ge 0.17$; 80% power requires $\lvert\rho\rvert \ge 0.387$). Negative results, failed recipes (high-LR SFT, DPO, STaR CoT, off-policy distillation), and the full statistical audit live in [docs/APPENDIX.md](docs/APPENDIX.md).
-
----
-
-## 1. The Task and Signal Regime
-
-Each observation pairs one unique pre-open U.S. macro release cluster (`06:00-09:29` ET, zero multi-cluster days) with prior-session ($t-1$) cross-asset state (`VIX`, `VVIX`, 10-year yield `TNX`, 60-day stock-bond correlation, trailing inflation, prior return, and realized volatility). Models predict three next-session ordinal distributions:
-
-- `spy_gap`: 5-class `SPY` dividend-adjusted excess overnight open gap.
-- `tlt_gap`: 5-class `TLT` dividend-adjusted excess overnight open gap.
-- `day_vol`: 3-class `SPY` Garman-Klass daily volatility.
-
-$$g_t = \frac{O_t + D_t}{C_{t-1}} - 1, \qquad y_t = g_t - \operatorname{median}(g_{t-20:t-1}), \qquad z_{e,t} = \operatorname{clip}\left(\frac{(A_{e,t} - F_{e,t}) - \hat{\mu}_{e,<t}}{\hat{\sigma}_{e,<t}},\, -5,\, 5\right)$$
-
-Five move classes (`down_big`, `down`, `flat`, `up`, `up_big`) split at $\pm 0.25\hat{\sigma}$ and $\pm 1.0\hat{\sigma}$ fit strictly on `train_inner`; three volatility classes split at `train_inner` tertiles. Surprises standardize strictly against earlier releases of the same canonical `event_key` ($\text{min\_hist} = 6$).
-
-| Split | Period | Sessions ($n$) | Role |
+| Split | Dates | $n$ | Role |
 |---|---|---:|---|
-| `burn_in` | 2014 | 45 | Surprise warm-up only (excluded from all fits) |
-| `train_inner` | 2015-2022 | 493 | Bucket boundaries, centroids, adapter training |
-| `es_2023` | 2023 | 76 | Early stopping and baseline calibration |
-| `dev_2024_2025` | 2024-2025 | 142 | Development benchmark and ablation suite |
-| `val_2026` | 2026-01..05 | 31 | Pre-test `2026` check |
-| `test` *(frozen)* | 2026-06..11 | 50 | One-shot sealed test (`39` pre-Nov / `11` Nov+ 2026) |
+| `train_inner` | `2015-01..2022-12` | 493 | Thresholds, centroids, SFT/RL training |
+| `es_2023` | `2023-01..2023-12` | 76 | Early stopping and calibration |
+| `dev_2024_2025` | `2024-01..2025-12` | 142 | Masking, counterfactuals, recipe choice |
+| `val_2026` | `2026-01..2026-05` | 31 | Pre-test temporal sanity check |
+| `test` *(sealed)* | `2026-06..2026-11` | 50 | Frozen evaluation (`39` pre-Nov, `11` Nov+) |
 
-![Figure 1: Pre-open macro predictability across years and regimes (2017-2025)](docs/figures/fig1_econometric_regime.svg)
+**Targets and causal surprises** ($n_{\text{hist}} \ge 6$, simultaneous prints excluded, clipped to $[-5, 5]$):
 
-*Figure 1.* Expanding walk-forward econometric results (`2017-2025`, $n=629$ OOS). **A:** `bayes_hier_gls` achieves lower `SPY` gap RPS than the empirical null in `9/9` calendar years (`0.1608` vs `0.1705`, $R^2_{\text{CT}} = +1.93\%$, Clark-West $p = 0.0060$; full-train `2015-2025` $n=711$ profile $\log \text{BF}_{10} = +11.55$). **B:** Predictability concentrates in `inflation` prints ($\rho = +0.336$ `SPY`, $+0.271$ `TLT`), elevated inflation regimes (`prior_CPI >= 3.0%`), and positive stock-bond correlation (`corr_60d > 0`). By contrast, the post-open `SPY` open-to-close placebo shows zero directional signal ($\rho = -0.002$; full-train $n=711$ $\log \text{BF}_{10} = -1.16$), confirming markets price scheduled releases into the open.
+$$g_t = \frac{P_t^{\text{open}} + d_t}{P_{t-1}^{\text{close}}} - 1, \qquad y_t = g_t - m_{t,20}, \qquad z_{e,t} = \operatorname{clip}\left(\frac{s_{e,t} - \mu_{e,<t}}{\sigma_{e,<t}},\, -5,\, 5\right)$$
 
-In low-SNR forecasting, outcome data carries roughly $O(1)$ bit of useful supervision per session (consistent with the capacity analysis in *LoRA Without Regret*). A high-capacity update over 493 noisy sessions quickly fits idiosyncrasies of 2015-2022 instead of stable macro transmission.
+**Conjugate NIG GLS & HAR-VIX baseline** (`w_i = s_i^{-2}`, 64-point Gauss-Legendre bucket integration in `news_impact/bayes.py`, `metrics.py`):
 
----
+$$y_{\star} \mid x_{\star}, \mathcal{D} \sim t_{2a_n}\left(x_{\star}^\top m_n,\; \frac{b_n}{a_n}\bigl(s_{\star}^2 + x_{\star}^\top V_n x_{\star}\bigr)\right), \qquad \log \mathrm{BF}_{10} = \log p(\mathcal{D} \mid \mathcal{M}_1) - \log p(\mathcal{D} \mid \mathcal{M}_0)$$
 
-## 2. The Method We Ended Up Using
+**Epstein RPS & CISPO RLVR** (group-standardized rollouts, `loss_fn="cispo"`, `r = -0.5` on parse failure):
 
-Every surviving ingredient either injects causal structure, audits contamination, or removes overconfidence and variance.
+$$\mathrm{RPS}(p, y) = \frac{1}{K-1}\sum_{c=1}^{K-1}\left(\sum_{j=1}^{c} p_j - \mathbf{1}_{y \le c}\right)^2, \qquad r = 1 - \frac{\mathrm{RPS}_{\text{SPY}} + \mathrm{RPS}_{\text{TLT}} + 0.5\,\mathrm{RPS}_{\text{VOL}}}{2.5}, \qquad A_{i,t} = \frac{r_i - \bar{r}}{\max(\sigma_r,\, 0.05)} - \beta_{\text{KL}}\bigl(\log \pi_{\text{old}} - \log \pi_{\text{ref}}\bigr)$$
 
-### 2.1 Causal Empirical Bayes Anchor ([`bayes_macro.py`](news_impact/bayes_macro.py))
+## Walk-Forward Econometrics & Contamination
 
-Excess gaps follow a conjugate Normal-Inverse-Gamma (NIG) hierarchical prior-volatility GLS regression ($w_i \propto \hat{\sigma}_{t-1}^{-2}$, using `VIX` implied daily volatility for `SPY` and trailing 20-day realized volatility `tlt_rv_20d` for `TLT`, geometric mean 1 on train) with family, event, and interaction shrinkage selected by marginal likelihood (Type-II MLE):
+Expanding annual walk-forward folds (`2017-2025`, $n=629$ OOS) show `bayes_hier_gls` lowers `SPY` gap RPS from `0.1705` (null) to `0.1608` ($\rho = +0.107$, $R^2_{\text{CT}} = +1.93\%$, Clark-West $p = 0.0060$, full-train $n=711$ $\log \mathrm{BF}_{10} = +11.55$) and `TLT` RPS from `0.1828` to `0.1805` ($\rho = +0.141$, $p = 0.0010$, $\log \mathrm{BF}_{10} = +7.68$). Post-open `SPY` `o2c` placebo carries zero signal ($\rho = -0.002$, $p = 0.2197$, $\log \mathrm{BF}_{10} = -1.16$); `har_vix` hits `63.1%` day-vol accuracy (`RPS = 0.1274`, $R^2_{\log \text{RV}} = 59.6\%$).
 
-$$y_* \mid x_*, \mathcal{D} \sim t_{2a_n}\left(x_*^\top m_n,\, \sqrt{\frac{b_n}{a_n}\bigl(w_*^{-1} + x_*^\top V_n x_*\bigr)}\right)$$
+![Figure 1: Contamination masking and sign-flip counterfactual audit](docs/figures/fig1_contamination.svg)
 
-Ordinal bucket probabilities integrate the predictive $t_{2a_n}$ CDF via 64-point Gauss-Legendre quadrature. Daily volatility follows an NIG HAR-VIX log-volatility regression ($R^2 = 59.6\%$, `RPS 0.1274` vs `null 0.2133` walk-forward). Complete posterior formulas and Garman-Klass definitions live in [docs/APPENDIX.md](docs/APPENDIX.md#6-full-mathematical-specification).
+*Figure 1.* **A:** Date masking cuts `Inkling-2-Small` `dev` $\rho$ on `SPY` (`+0.257 -> +0.163`) and `TLT` (`+0.423 -> +0.362`); removing raw levels lowers `TLT` to `+0.234`. **B:** Negating surprise signs ($n=40$, `v3_nodate`) flips `Inkling-2-Small` (`90.0%` `SPY` CPI, `100.0%` `TLT`, $\rho_{\text{flip}} = -0.84, -0.95$) while `Qwen3.5-9B` fails (`10.0%` `SPY`, `2.5%` `TLT` flip rate).
 
-### 2.2 Contamination Masking and Counterfactual Verification ([`audit_v3.py`](news_impact/audit_v3.py))
+## Sealed Test (`2026-06..11`, $n = 50$)
 
-Because pretraining windows overlap historical macro releases, dated prompts (`v3`) inflate development scores. We mask every post-training prompt across nested tiers (`0/742` non-test and `0/200` test prompt date leaks):
+![Figure 2: One-shot sealed test Delta-RPS vs Empirical Bayes](docs/figures/fig2_sealed_test.svg)
 
-- `v3_nodate`: replaces calendar dates with ET release slot and weekday; strips period suffixes like `(Mar)`.
-- `v3_zonly`: drops raw `actual`, `estimate`, and `previous` levels and rounds regime indicators (`VIX`, `TNX`, `prior_CPI`, `corr60d`).
-- `v3_bayes_{nodate,zonly}`: appends causal expanding-window Bayesian Student-$t$ and HAR-VIX 2-decimal bucket probabilities.
+*Figure 2.* Sealed-test $\Delta\text{RPS}$ vs pre-test Empirical Bayes (`0/50` parse fails, `0/200` leaks; `o2c` placebo $\rho = -0.093$, $p = 0.1408$). On `val_2026` ($n=31$), overrides helped `SPY` (`0.12008` vs `0.12276`) but reversed on `TLT` (`1/10`) and `VOL` (`1/7`).
 
-![Figure 2: Contamination masking and sign-flip counterfactual audit](docs/figures/fig2_contamination_counterfactual.svg)
-
-*Figure 2.* Separating causal reasoning from familiarity on `dev_2024_2025` ($n=142$). **A:** Masking dates drops `Inkling-2-Small` Spearman $\rho$ by `-0.094` on `SPY` (`+0.257` to `+0.163`) and `-0.061` on `TLT` (`+0.423` to `+0.362`). Masking raw levels (`v3_zonly`) preserves `SPY` (`+0.188`) but reduces `TLT` (`+0.362` to `+0.234`), pointing to either raw-level familiarity or dropped revision context. **B:** On sign-flip counterfactuals ($n=40$ highest-$\lvert z \rvert$ `v3_nodate` sessions), both `Inkling-2` models invert forecasts as macro economics predicts (`Small`: `90.0%` `SPY` CPI consistency, `100.0%` `TLT`, $\rho_{\text{orig,flip}} = -0.84 / -0.95$; `Mini`: `85.0% / 93.1%`), whereas base `Qwen/Qwen3.5-9B` applies an inverted beat heuristic on `SPY` (`10.0%`).
-
-### 2.3 Single-Call Verbalized Probabilities
-
-Raw token `compute_logprobs` on discrete labels required softmax temperatures $T \in [4.2, 17.3]$ on `Inkling-2-Small` and hit the $T=25.0$ ceiling on `Inkling-2-Mini` `TLT` (and took 13 sequential plug-in calls per session). Prompting the model to emit its full 3-line forecast directly in a single call (~72 tokens at $T=1.0$; `0.0%` parse failures across all splits when prior-anchored on `Small`, and `0.0%` on `dev`/`val_2026`/`test` unanchored, with `3.95%` (`3/76`) unanchored `nodate` and `1.32%` (`1/76`) `zonly` on `es_2023`) produces calibrated ordinal distributions immediately without post-hoc temperature scaling: on `dev_2024_2025`, unanchored zero-shot `zs_small_probs_nodate` achieved the lowest `SPY` NLL (`1.397`) and Brier (`0.713`) across all 48 runs.
-
-### 2.4 On-Policy CISPO RLVR on $-\text{RPS}$ ([`post_train_v3.py`](news_impact/post_train_v3.py))
-
-To fine-tune probability forecasts without one-hot overfitting, we optimize `Inkling-2-Small` (594B total / 17B active MoE) on-policy using Clipped Importance Sampling Policy Optimization (`loss_fn="cispo"`). Following *LoRA Without Regret*, we apply low-rank adapters (`r=8`, 1.04B shared-outer MoE LoRA parameters) across **all** linear layers (`train_mlp=True, train_attn=True, train_unembed=True`), with a conservative AdamW learning rate (`1.5e-5`), batch size `10` prompts $\times$ `8` rollouts (`80` datums/step), and per-token reference KL penalty ($\beta_{\text{KL}}=0.05$).
-
-The reward is the negative weighted ordinal Ranked Probability Score (Epstein, 1969), a strictly proper scoring rule:
-
-$$\text{RPS}(p, y) = \frac{1}{K-1}\sum_{j=1}^{K-1}\bigl(F_p(j) - \mathbf{1}[j \ge y]\bigr)^2, \qquad r = 1 - \frac{\text{RPS}_{\text{SPY}} + \text{RPS}_{\text{TLT}} + 0.5\,\text{RPS}_{\text{VOL}}}{2.5}$$
-
-$$A_{i,t} = \frac{r_i - \mu_g}{\max(\sigma_g, 0.05)} - \beta_{\text{KL}}\bigl(\ln \pi_\theta(a_{i,t}) - \ln \pi_{\text{ref}}(a_{i,t})\bigr)$$
-
-Malformed outputs receive $r = -0.5$. Like the continuous Brier reward in Tinker's `Prophet Arena` forecasting recipe (which trains with larger $G=32$) and Mantic's forecasting studies, continuous $-\text{RPS}$ minimizes within-group reward ties even under our smaller group budget ($G=8$). Early stopping on `es_2023` ($n=76$) selected **step 4** (`mean KL = 0.0082`, `0%` parse fails).
-
-![Figure 3: Prior-copying and selective-override audit for CISPO RLVR](docs/figures/fig3_override_mechanics.svg)
-
-*Figure 3.* Mechanism audit of `small_rl_cispo_probs_bayes` (step 4). **A:** Against the 2-decimal prompt prior, the policy stays within $\|p - p_{\text{prior}}\|_1 \le 0.025$ on `85-91%` of `dev_2024_2025` sessions, `68-77%` of `val_2026`, and `78-86%` of `test` sessions, concentrating adjustments on a small override subset (`14/21` `dev TLT` wins, `7/11` `test TLT` wins). Caution: `val_2026` ($n=31$) exhibited override reversals on `TLT` (`1/10` wins, DM $p=0.060$) and `VOL` (`1/7` wins, $\Delta\text{RPS} = +0.00068$, DM $p=0.426$). **B:** Stripping raw levels (`v3_bayes_zonly`) preserves or improves `SPY` gains (`-0.00039` to `-0.00127` on `test`) while cutting `TLT` gains by `84%` on `dev` (`DM p: 0.004 -> 0.627`) and `53%` on `test`.
-
----
-
-## 3. Held-Out Evaluation (`2026-06..11`, $n=50$)
-
-Before reading `test.jsonl`, we froze a 9-run candidate slate pairing `v3_bayes_nodate` and `v3_bayes_zonly` prompts against causal pre-test Bayesian fits (`2015-01` through `2026-05`, $n=742$). The evaluation ran once (`$0.36` uncached cost, `0/200` prompt leaks, `0/50` parse failures across all runs). On the post-open `SPY` open-to-close placebo, `bayes_hier_gls_2026_05` scored $\rho = -0.093$ (`CW_0 p = 0.141`).
-
-![Figure 4: One-shot sealed test Delta-RPS vs Empirical Bayes (2026 H2, n = 50)](docs/figures/fig4_sealed_test_rps.svg)
-
-*Figure 4.* One-shot sealed test $\Delta\text{RPS} = \text{RPS}_{\text{model}} - \text{RPS}_{\text{bayes}}$ (negative beats the pre-test Bayesian baseline). Both prior-anchored CISPO RLVR configurations finish ahead of Empirical Bayes in point RPS on `SPY` and `TLT`, and `nodate` leads `DAY_VOL`; unanchored zero-shot models and one-hot SFT checkpoints trail Bayes across all targets (with SFT and unanchored `zonly` worse than `null_emp` on both `SPY` and `TLT`, while unanchored `nodate` trails `null_emp` on `SPY` and edges it on `TLT`: `0.15785` vs `0.15918`).
-
-| Model / Recipe | Prompt | SPY $\rho$ | SPY RPS (↓) | `DM_b` (`P>b`) | TLT $\rho$ | TLT RPS (↓) | `DM_b` (`P>b`) | VOL Acc / RPS |
+| Model | Prompt | `SPY` $\rho$ | `SPY` RPS | `DM_b` ($P>b$) | `TLT` $\rho$ | `TLT` RPS | `DM_b` ($P>b$) | `VOL` Acc / RPS |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **`small_rl_cispo_probs_bayes_zonly`** *(step 4)* | `bayes_zo` | `+0.018` | **`0.17435`** | `0.171` (`0.86`) | `+0.140` | `0.15076` | `0.679` (`0.66`) | `56.0%` / `0.16181` |
-| **`small_rl_cispo_probs_bayes`** *(primary, step 4)* | `bayes_nd` | `+0.016` | `0.17523` | `0.654` (`0.63`) | `+0.153` | **`0.15001`** | `0.471` (`0.81`) | `54.0%` / **`0.15994`** |
+| **`small_rl_cispo_probs_bayes_zonly`** | `bayes_zo` | `+0.018` | **`0.17435`** | `0.171` (`0.86`) | `+0.140` | `0.15076` | `0.679` (`0.66`) | `56.0%` / `0.16181` |
+| **`small_rl_cispo_probs_bayes`** | `bayes_nd` | `+0.016` | `0.17523` | `0.654` (`0.63`) | `+0.153` | **`0.15001`** | `0.471` (`0.81`) | `54.0%` / **`0.15994`** |
 | `zs_small_probs_bayes_zonly` *(T=1)* | `bayes_zo` | `+0.042` | `0.17482` | `0.374` (`0.74`) | `+0.114` | `0.15105` | `0.788` (`0.59`) | `54.0%` / `0.16071` |
 | `zs_small_probs_bayes_nodate` *(T=1)* | `bayes_nd` | `+0.052` | `0.17555` | `0.934` (`0.53`) | `+0.108` | `0.15106` | `0.835` (`0.59`) | `54.0%` / `0.16119` |
 | `bayes_hier_gls_2026_05` / `har_vix_2026_05` | tabular | **`+0.083`** | `0.17562` | ref | `+0.114` | `0.15144` | ref | `52.0%` / `0.16173` |
-| `null_emp` *(n=742)* | tabular | - | `0.17809` | - | - | `0.15918` | - | - |
-| `zs_small_probs_nodate` *(no prior)* | `nodate` | `+0.062` | `0.18185` | `0.148` (`0.08`) | `+0.082` | `0.15785` | `0.336` (`0.16`) | `48.0%` / `0.19175` |
-| `small_sft_bayes_nodate_lr2e5[Tcal]` *(SFT)* | `bayes_nd` | `-0.178` | `0.18287` | `0.009` (`0.00`) | `-0.062` | `0.16385` | `0.000` (`0.00`) | `54.0%` / `0.16852` |
-| `qwen_sft_bayes_nodate_lr4e5[Tcal]` *(SFT)* | `bayes_nd` | `-0.232` | `0.18017` | `0.245` (`0.10`) | `-0.219` | `0.16110` | `0.031` (`0.03`) | **`58.0%`** / `0.18050` |
+| `null_emp` *(n=742)* | tabular | `-` | `0.17809` | `-` | `-` | `0.15918` | `-` | `-` |
+| `zs_small_probs_nodate` *(T=1)* | `nodate` | `+0.061` | `0.18185` | `0.148` (`0.08`) | `+0.082` | `0.15785` | `0.336` (`0.16`) | `48.0%` / `0.19175` |
+| `small_sft_bayes_nodate_lr2e5[Tcal]` | `bayes_nd` | `-0.178` | `0.18287` | `0.009` (`0.00`) | `-0.062` | `0.16385` | `0.000` (`0.00`) | `54.0%` / `0.16852` |
+| `qwen_sft_bayes_nodate_lr4e5[Tcal]` | `bayes_nd` | `-0.232` | `0.18017` | `0.245` (`0.10`) | `-0.219` | `0.16110` | `0.031` (`0.03`) | **`58.0%`** / `0.18050` |
 
-*Selected rows from the 16-entry sealed test ledger (`DM_b`: two-sided Newey-West HAC Diebold-Mariano $p$-value on RPS vs `bayes_hier_gls_2026_05`; `P>b`: 2000-draw session bootstrap probability of lower RPS). See [docs/REPORT.md §9](docs/REPORT.md#sealed-test) for all models, raw SFT scores, and `pre_nov` (`n=39`) / `nov+` (`n=11`) release-window slices.*
+## What Failed
 
-### Key Takeaways
+| Approach | Failure Mode | Evidence |
+|---|---|---|
+| High-LR SFT (`3e-4`..`5e-4`) | Overfits noise; erases ranking | `Mini` `dev` `TLT` $\rho$: `+0.300` (`4e-5`) to `+0.013` (`5e-4`) |
+| Low-LR SFT (`2e-5`/`4e-5`) | Memorizes 2015-2022; flips sign | `test` `SPY` $\rho=-0.178, -0.232$; `labor` ($n=16$) $-0.482, -0.779$; `TLT` `DM_b p<=0.031` |
+| Ordinal DPO | Chosen/rejected likelihood drop | Needs $T_{\text{tlt}}=15.87\text{-}21.89$; `dev` `SPY` `RPS=0.14075, 0.14650` |
+| STaR CoT SFT | Calibration blow-up & truncation | `Mini` `dev` `SPY` $\rho=-0.162$; hits $T_{\text{es}}=25.0$ cap |
+| Unanchored / `Mini` RL | Misses Empirical Bayes calibration | `zs_small_probs_nodate` trails `null_emp` on `SPY` (`0.18185` vs `0.17809`), edges `TLT` (`0.15785` vs `0.15918`); `mini_rl_cispo_probs` adds `+7.58`..`+30.17e-3` RPS |
+| Off-policy distillation | Static-target exposure bias | Use reverse-KL `train_on_policy` (`Small -> Mini`); `SDFT` targets same-model context |
 
-1. **Prior anchoring dominates unanchored prompting.** Adding the Bayesian baseline moves `Inkling-2-Small` `SPY` RPS from `0.18185` to `0.17555` (and `0.17523` / `0.17435` after CISPO RLVR), and `VOL` RPS from `0.19175` to `0.15994`.
-2. **RLVR preserves calibration where SFT breaks.** Both temperature-calibrated SFT runs reversed on June-November 2026 `labor` prints (`SPY` $\rho = -0.48$ and $-0.78$), scoring significantly worse than Empirical Bayes on `TLT` (`DM p = 0.0002` and `0.031`). Prior-anchored CISPO RLVR gained slightly over zero-shot prior prompting on all three targets without hurting parse reliability or tail calibration.
-3. **Sample size caps statistical certainty.** At $n=50$ sessions, none of the positive gains over Empirical Bayes reach $p < 0.05$ (`0.0004` to `0.0018` RPS, `P>b = 0.63` to `0.86`). Detecting an effect of $\rho \approx 0.15$ at 80% power requires $n \approx 350$ held-out sessions.
+## Quickstart & References
 
----
-
-## 4. What We Tried That Did Not Work, and What to Try Next
-
-Everything that failed during development is documented with plots and root causes in [docs/APPENDIX.md](docs/APPENDIX.md):
-
-- **Pretraining-scale SFT learning rates (`3e-4` to `5e-4`)** erased `Inkling-2-Mini` `TLT` ranking relative to `4e-5` (`+0.300` down to `+0.013`).
-- **One-hot cross-entropy SFT** even at low LR (`2.5e-5` / `4e-5`) memorized 2015-2022 patterns and reversed on 2026 H2 labor prints.
-- **Ordinal DPO** suffered simultaneous `chosen` and `rejected` likelihood displacement under noisy macro pairs (`es_nll_comp: 6.74 -> 14.46`).
-- **STaR CoT SFT** on `Inkling-2-Mini` truncated `10/10` greedy traces at `384` tokens (zero-shot `Mini` hit `stop_reason='length'` on `72.5%`, `103/142`, with `53.5%`, `76/142`, unparseable at `max_tokens=1024`) even after fixing closing-delimiter dilution.
-- **Off-policy forward-KL distillation** (`Small -> Mini`) calibrated scale (`SPY RPS 0.19867 -> 0.14789`) without transferring `Small`'s directional ranking (`SPY -0.006`).
-
-**Grounded next steps aligned with Tinker Cookbook (`0.8.0`) and *Connectionism*:**
-
-- **Expand effective sample size across global releases and reference-anchored rewards.** Mantic's Nov 2026 forecasting post combined 45,000 synthetic quantitative questions with reference-model-anchored scoring to tame reward stochasticity; pooling G10 macro calendars, central-bank decisions, and earnings surprises is the highest-leverage path past the $n=50$ power bound.
-- **Single-RPC-per-head categorical scoring via `DecisionRenderer`.** `tinker_cookbook.recipes.decisions` maps choices to single-token IDs (`choice#A..E`) and scores all classes of one head in one `sample(..., max_tokens=1, target_prompt_logprobs=...)` call (`3` concurrent RPCs across `SPY`, `TLT`, `VOL`, down from `13` sequential plug-in calls), eliminating multi-token label splitting while supporting direct differentiable RPS training via `decision_dist_datums` and `probability_loss`.
-- **On-policy distillation (`reverse KL`) and self-distillation (`forward KL`).** For cross-model `Small -> Mini` transfer, replace off-policy bucket matching with `tinker_cookbook.distillation.train_on_policy` so `Mini` grades its own rollouts against `Small` via dense per-token reverse KL. Separately, to internalize demonstrations or context within the *same* model family without catastrophic forgetting, `tinker_cookbook.distillation.sdft` (`SDFT`, top-K forward KL by default via `topk_prompt_logprobs`, with optional `reverse=True`) or `recipes/prompt_distillation` applies (noting SDFT's cookbook caveat for long-thinking models).
-- **Multi-seed RL scaling, `KL0` checks, sampler evals, and `Dimuon`.** Start with an on-policy (`num_substeps=1`) `KL0` check of `optim/kl_sample_train_v1` (per *Defeating Nondeterminism* and `recipes/rl_numerics_check`), then scale multi-seed async runs with `loss_fn="stable_reinforce"` for off-policy lag tolerance and move SFT/DPO early-stopping checks from `TrainingClient.forward()` to `SamplerNLLEvaluator`. Reserve `Dimuon` primarily for SFT/distillation benchmarks (where it benefits from higher LoRA rank at `~15x` AdamW LR; RL efficiency is comparable to AdamW at `~60x` LR, tuned directly on the target model).
-
----
-
-## 5. Repository Layout & Quickstart
-
-```text
-news_impact/       Dataset builder, Empirical Bayes models, metrics, SFT/RL trainers
-scripts/           Econ study, dev aggregator, sealed test runner, CLI demo, figure builder
-scripts/data/      Source extraction utilities (intraday parquet bars, FMP calendar pulls)
-tests/             81 offline unit, leakage, tokenizer, loss, parser, doc, and figure tests
-docs/              APPENDIX.md (negative results & audit), REPORT.md (full tables), figures/
-```
+Layout: `news_impact/` (`dataset`, `metrics`, `bayes`, `audit`, `rl_train`), `scripts/` (`run_eval`, `demo`, `plot`), `tests/test_core.py`, `docs/figures/`. Archives, JSONL splits, and adapters stay excluded (`data/` gitignored; commercial data license applies).
 
 ```bash
-uv sync
-.venv/bin/python -m unittest discover -s tests -q
-
-# Offline econometric walk-forward study, dev aggregator, and SVG figures ($0.00)
-.venv/bin/python scripts/run_econ_study.py
-.venv/bin/python scripts/compare_all_v3.py
-.venv/bin/python scripts/build_figures.py
-
-# Offline Bayesian forecast from a FinancialJuice-format headline ($0.00)
-.venv/bin/python scripts/demo_macro.py \
+uv sync && .venv/bin/python -m unittest discover -s tests -q
+.venv/bin/python scripts/run_eval.py && .venv/bin/python scripts/run_eval.py --summarize-sealed
+.venv/bin/python scripts/plot.py
+.venv/bin/python scripts/demo.py \
   --line "US CPI YoY (Nov) Actual 2.9% (Forecast 2.7%, Previous 2.6%)" \
   --vix 15.8 --tnx 4.30 --corr60d 0.35 --prior-cpi 2.6
-
-# Single-call (~72 token) CISPO RLVR scoring via Tinker
-.venv/bin/python scripts/demo_macro.py --confirm-vendor-terms \
+.venv/bin/python scripts/demo.py --confirm-vendor-terms \
   --line "US CPI YoY (Nov) Actual 2.9% (Forecast 2.7%, Previous 2.6%)" \
-  --include-bayes-prior --scoring-mode probs \
-  --model thinkingmachines/Inkling-2-Small \
+  --include-bayes-prior --model thinkingmachines/Inkling-2-Small \
   --tinker-path "tinker://<run-id>/sampler_weights/small_rl_cispo_probs_bayes-step4"
 ```
 
-**Data availability:** Market prices, headlines, labeled JSONL splits, API keys, and adapter weights stay excluded (`data/` is gitignored). Reproducing builds requires local market and calendar archives under a commercial data license; individual-tier FMP and Massive terms prohibit AI training and evaluation.
-
----
-
-## References
-
-- **Econometrics & scoring:** Campbell & Thompson (2008), *RFS*; Clark & West (2007), *J. Econometrics*; Diebold & Mariano (1995), *JBES*; Epstein (1969), *J. Appl. Meteorology*; Garman & Klass (1980), *J. Business*; Yao et al. (2018), *Bayesian Analysis*.
-- **Post-training & forecasting:** Rafailov et al. (2023), *DPO* (*NeurIPS*); Zelikman et al. (2022), *STaR* (*NeurIPS*); Turtel et al. (2025), *Outcome-based Reinforcement Learning to Predict the Future* (`arXiv:2505.17989`); Shenfeld et al. (2026), *Self-Distillation Enables Continual Learning* (`arXiv:2601.19897`).
-- **Thinking Machines Lab (*Connectionism* & Tinker):** He et al. (Sep 2025), *Defeating Nondeterminism in LLM Inference*; Bernstein (Sep 2025), *Modular Manifolds*; Schulman et al. (Sep 2025), *LoRA Without Regret*; Lu et al. (Oct 2025), *On-Policy Distillation*; Jeen, Aitchison & Mantic (Mar 2026), *Training LLMs to Predict World Events*; Zhu et al. & Thinking Machines (Aug 2026), *Putting Task Expertise into RL Achieves State-of-the-Art Performance on Text-to-SQL*; Thinking Machines (Oct 2026), *One Year of Tinker: Turning Your Expertise into Custom Models*; Cook et al. (Nov 2026), *End-to-End 4-Bit Training*; Mantic & Thinking Machines (Nov 2026), *Training a Scalable Forecasting Agent*; `tinker-cookbook` `recipes/forecasting` and `recipes/decisions`.
+- **Literature:** Campbell & Thompson (2008), *RFS*; Clark & West (2007), *J. Econometrics*; Diebold & Mariano (1995), *JBES*; Epstein (1969), *J. Appl. Meteorology*; Garman & Klass (1980), *J. Business*; Turtel et al. (2025), `arXiv:2505.17989`; Shenfeld et al. (2026), *SDFT* (`arXiv:2601.19897`).
+- **Tinker & *Connectionism*:** He et al. (Sep 2025), *Defeating Nondeterminism*; Schulman et al. (Sep 2025), *LoRA Without Regret*; Lu et al. (Oct 2025), *On-Policy Distillation*; Jeen, Aitchison & Mantic (Mar 2026), *Predicting World Events*; Thinking Machines (Oct 2026), *One Year of Tinker*; Mantic & Thinking Machines (Nov 2026), *Scalable Forecasting Agent*; `tinker-cookbook` `recipes/forecasting`.
