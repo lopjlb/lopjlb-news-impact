@@ -31,7 +31,7 @@
   <text x="242" y="197.3" text-anchor="end" class="t-label" style="font-size:10.5px;">Zero-shot probs + Bayes (nodate)</text>
   <text x="242" y="220.4" text-anchor="end" class="t-label" style="font-size:10.5px;">Zero-shot probs + Bayes (zonly)</text>
   <line x1="28" y1="228.4" x2="936" y2="228.4" stroke="#ECE9E2" stroke-width="0.9" stroke-dasharray="2,2"/>
-  <text x="242" y="243.5" text-anchor="end" class="t-label" style="font-size:10.5px;">Bayes regime-sym (n=742)</text>
+  <text x="242" y="243.5" text-anchor="end" class="t-label" style="font-size:10.5px;">Bayes hier-regime (n=742)</text>
   <rect x="28" y="252.5" width="908" height="21.1" rx="2" fill="#DCF0EC" opacity="0.45"/>
   <text x="242" y="266.6" text-anchor="end" class="t-label-b" style="font-size:10.5px;">Empirical Bayes / HAR-VIX ref</text>
   <line x1="28" y1="274.5" x2="936" y2="274.5" stroke="#ECE9E2" stroke-width="0.9" stroke-dasharray="2,2"/>

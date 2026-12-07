@@ -307,7 +307,7 @@ def build_fig2(master: dict[str, Any]) -> str:
 
     # --- Panel A1 (SPY) and A2 (TLT) small-multiple slope plots ---
     out.append('  <text x="32" y="106" class="t-panel">A. Masking-tier Spearman rho (dev_2024_2025, n = 142)</text>')
-    out.append('  <text x="32" y="121" class="t-panelsub">Removing dates cuts both targets; removing raw levels cuts TLT sharply</text>')
+    out.append('  <text x="32" y="121" class="t-panelsub">Removing dates cuts both targets; removing raw levels reduces TLT</text>')
 
     ymin, ymax = -0.10, 0.48
     yticks = [-0.10, 0.00, 0.10, 0.20, 0.30, 0.40]
@@ -491,7 +491,7 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
         ("CISPO RLVR + Bayes (zonly)", "small_rl_cispo_probs_bayes_zonly", PALETTE["indigo_light"], True),
         ("Zero-shot probs + Bayes (nodate)", "zs_small_probs_bayes_nodate", PALETTE["plum"], False),
         ("Zero-shot probs + Bayes (zonly)", "zs_small_probs_bayes_zonly", PALETTE["plum"], False),
-        ("Bayes regime-sym (n=742)", "bayes_hier_regime_2026_05", PALETTE["teal"], False),
+        ("Bayes hier-regime (n=742)", "bayes_hier_regime_2026_05", PALETTE["teal"], False),
         ("Empirical Bayes / HAR-VIX ref", "bayes_hier_gls_2026_05", PALETTE["teal"], True),
         ("Zero-shot probs, no prior (nodate)", "zs_small_probs_nodate", PALETTE["slate"], False),
         ("Zero-shot probs, no prior (zonly)", "zs_small_probs_zonly", PALETTE["slate"], False),

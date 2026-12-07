@@ -25,7 +25,7 @@
   <text x="32" y="69" class="t-sub">Masking tiers on dev_2024_2025 (n = 142, es_2023 temperature-calibrated logprobs) and sign-flip counterfactuals on highest-|z| sessions (n = 40).</text>
   <line x1="32" y1="81" x2="928" y2="81" stroke="#E5E2DA" stroke-width="1"/>
   <text x="32" y="106" class="t-panel">A. Masking-tier Spearman rho (dev_2024_2025, n = 142)</text>
-  <text x="32" y="121" class="t-panelsub">Removing dates cuts both targets; removing raw levels cuts TLT sharply</text>
+  <text x="32" y="121" class="t-panelsub">Removing dates cuts both targets; removing raw levels reduces TLT</text>
   <rect x="72" y="168" width="188" height="192" fill="#FAF9F6" stroke="none"/>
   <text x="166.0" y="160" text-anchor="middle" class="t-label-b">SPY gap</text>
   <line x1="72" y1="360.0" x2="260" y2="360.0" stroke="#ECE9E2" stroke-width="0.9"/>

@@ -10,7 +10,7 @@
 
 ## Summary
 
-Scheduled U.S. macro releases explain roughly $R^2 \approx 2\%$ of overnight equity gap variance. That regime sits far from math or coding benchmarks: each session carries severe outcome noise, naive supervised fine-tuning memorizes transient regimes, and raw token logprobabilities are `4x` to `17x` overconfident.
+Scheduled U.S. macro releases explain roughly $R^2 \approx 2\%$ of overnight equity gap variance. That regime sits far from math or coding benchmarks: each session carries high outcome noise, naive supervised fine-tuning memorizes transient regimes, and raw token logprobabilities are `4x` to `17x` overconfident.
 
 We compare three open-weight models (`Inkling-2-Small`, `Inkling-2-Mini`, `Qwen/Qwen3.5-9B`) against a strictly causal hierarchical Empirical Bayes baseline (`bayes_hier_gls` + `har_vix`, $N=792$ unique non-burn-in sessions, `2015-2026`). Three choices did almost all the work:
 
@@ -59,7 +59,7 @@ Every surviving ingredient either injects causal structure, audits contamination
 
 Excess gaps follow a conjugate Normal-Inverse-Gamma (NIG) hierarchical VIX-GLS regression ($w_i \propto \hat{\sigma}_{t-1}^{-2}$, geometric mean 1 on train) with family, event, and interaction shrinkage selected by marginal likelihood (Type-II MLE):
 
-$$y_* \mid x_*, \mathcal{D} \sim t_{2a_n}\!\left(x_*^\top m_n,\, \sqrt{\frac{b_n}{a_n}\bigl(w_*^{-1} + x_*^\top V_n x_*\bigr)}\right)$$
+$$y_* \mid x_*, \mathcal{D} \sim t_{2a_n}\left(x_*^\top m_n,\, \sqrt{\frac{b_n}{a_n}\bigl(w_*^{-1} + x_*^\top V_n x_*\bigr)}\right)$$
 
 Ordinal bucket probabilities integrate the predictive $t_{2a_n}$ CDF via 64-point Gauss-Legendre quadrature. Daily volatility follows an NIG HAR-VIX log-volatility regression ($R^2 = 59.6\%$, `RPS 0.1274` vs `null 0.2133` walk-forward). Complete posterior formulas and Garman-Klass definitions live in [docs/APPENDIX.md](docs/APPENDIX.md#6-full-mathematical-specification).
 
@@ -93,7 +93,7 @@ Malformed outputs receive $r = -0.5$. Like the continuous Brier reward in Tinker
 
 ![Figure 3: Prior-copying and selective-override audit for CISPO RLVR](docs/figures/fig3_override_mechanics.svg)
 
-*Figure 3.* Mechanism audit of `small_rl_cispo_probs_bayes` (step 4). **A:** Against the 2-decimal prompt prior, the policy stays within $\|p - p_{\text{prior}}\|_1 \le 0.025$ on `85-91%` of `dev_2024_2025` sessions, `68-77%` of `val_2026`, and `78-86%` of `test` sessions, concentrating adjustments on a small override subset (`14/21` `dev TLT` wins, `7/11` `test TLT` wins). Caution: `val_2026` ($n=31$) exhibited sharp override reversals on `TLT` (`1/10` wins, DM $p=0.060$) and `VOL` (`1/7` wins, $\Delta\text{RPS} = +0.00068$, DM $p=0.426$). **B:** Stripping raw levels (`v3_bayes_zonly`) preserves or improves `SPY` gains (`-0.00039` to `-0.00127` on `test`) while cutting `TLT` gains by `84%` on `dev` (`DM p: 0.004 -> 0.627`) and `53%` on `test`.
+*Figure 3.* Mechanism audit of `small_rl_cispo_probs_bayes` (step 4). **A:** Against the 2-decimal prompt prior, the policy stays within $\|p - p_{\text{prior}}\|_1 \le 0.025$ on `85-91%` of `dev_2024_2025` sessions, `68-77%` of `val_2026`, and `78-86%` of `test` sessions, concentrating adjustments on a small override subset (`14/21` `dev TLT` wins, `7/11` `test TLT` wins). Caution: `val_2026` ($n=31$) exhibited override reversals on `TLT` (`1/10` wins, DM $p=0.060$) and `VOL` (`1/7` wins, $\Delta\text{RPS} = +0.00068$, DM $p=0.426$). **B:** Stripping raw levels (`v3_bayes_zonly`) preserves or improves `SPY` gains (`-0.00039` to `-0.00127` on `test`) while cutting `TLT` gains by `84%` on `dev` (`DM p: 0.004 -> 0.627`) and `53%` on `test`.
 
 ---
 
