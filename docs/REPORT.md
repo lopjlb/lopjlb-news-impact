@@ -88,7 +88,7 @@ We benchmarked **3 active Tinker model families** (`thinkingmachines/Inkling-2-S
 
 ### 3.2 Sign-Flip Counterfactual Audit (`n=40` highest-`|z|` `dev_2024_2025` sessions, `v3_nodate`)
 
-| Model | SPY `ρ(orig, flip)` | SPY Sign-Flip Rate | SPY Mean `|ΔE|` (bps) | SPY Macro Dir. Consistency (CPI) | TLT `ρ(orig, flip)` | TLT Sign-Flip Rate | TLT Mean `|ΔE|` (bps) | TLT Macro Dir. Consistency |
+| Model | SPY `ρ(orig, flip)` | SPY Sign-Flip Rate | SPY Mean \|ΔE\| (bps) | SPY Macro Dir. Consistency (CPI) | TLT `ρ(orig, flip)` | TLT Sign-Flip Rate | TLT Mean \|ΔE\| (bps) | TLT Macro Dir. Consistency |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Inkling-2-Small` | **`-0.8362`** | **`85.0%`** | `55.1` | **`90.0%` (`18/20`)** | **`-0.9501`** | **`82.5%`** | `70.9` | **`100.0%` (`29/29`)** |
 | `Inkling-2-Mini` | `-0.8233` | `75.0%` | `50.5` | `85.0%` (`17/20`) | `-0.7437` | `75.0%` | `54.2` | `93.1%` (`27/29`) |

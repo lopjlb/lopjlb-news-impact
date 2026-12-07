@@ -62,7 +62,7 @@ where $w_i \propto \hat{\sigma}_{t-1}^{-2}$ (normalized to geometric mean 1 on t
 | Clark-West (2007) | Exact for nested linear models | Validated against `bayes_hier_gls` vs `null_emp`; non-nested LLM comparisons rely on Newey-West HAC Diebold-Mariano ($t_{n-1}$, $L\le 4$) and session bootstrap ($B=2000$). |
 | Negative $R^2_{\text{CT}}$ with lower RPS | Mathematically consistent | Fixed 2015–2022 bucket centroids and MSE tail sensitivity can yield negative $R^2_{\text{CT}}$ even while heteroskedastic Student-$t$ tails lower full-CDF RPS. |
 | Held-out `es_2023` stacking | Verified non-test only | Model selection and simplex weight optimization share `es_2023` ($n=76$), introducing modest validation-selection variance vs LOO-CV. |
-| Statistical power (MDE) | Exact closed-form check | At $\alpha=0.05$, 80% power requires Spearman $|\rho| \ge 0.485$ ($n=31$), $0.387$ ($n=50$), $0.317$ ($n=76$), $0.233$ ($n=142$), $0.112$ ($n=629$). |
+| Statistical power (MDE) | Exact closed-form check | At $\alpha=0.05$, 80% power requires Spearman $\lvert\rho\rvert \ge 0.485$ ($n=31$), $0.387$ ($n=50$), $0.317$ ($n=76$), $0.233$ ($n=142$), $0.112$ ($n=629$). |
 
 ---
 
@@ -81,7 +81,7 @@ where $w_i \propto \hat{\sigma}_{t-1}^{-2}$ (normalized to geometric mean 1 on t
 | `TLT gap` | `bayes_hier_gls` | `+7.68` | `+0.141` | `+1.44%` | `0.1805` | `1.557` | `54.2%` | `0.0010` |
 | `SPY o2c` *(placebo)* | `bayes_hier_gls` | `-1.16` | `-0.002` | `+0.06%` | `0.1703`* | `1.464` | `51.2%` | `0.2197` |
 
-*Daily volatility (`n=629` WF): `null` `47.2% / RPS 0.2133`, `har_only` `62.0% / 0.1314`, `har_vix` **`63.1% / 0.1274` ($R^2 = 59.6\%$)`. Subgroups on `SPY gap`: `prior_CPI >= 3.0%` ($n=271$, $\rho=+0.203$, $p=0.0001$) vs `< 3.0%` ($n=358$, $+0.023$, $p=0.418$); `corr_60d > 0` ($n=217$, $+0.186$, $p=0.0004$); `inflation` ($n=182$, $+0.336$, $p=0.0175$). Note `*` on `SPY o2c`: lower RPS reflects VIX-GLS heteroskedastic scale, not directional signal ($\rho=-0.002$, `null_emp` `RPS 0.1772`).*
+*Daily volatility (`n=629` WF): `null` `47.2% / RPS 0.2133`, `har_only` `62.0% / 0.1314`, `har_vix` **`63.1% / 0.1274`** ($R^2 = 59.6\%$). Subgroups on `SPY gap`: `prior_CPI >= 3.0%` ($n=271$, $\rho=+0.203$, $p=0.0001$) vs `< 3.0%` ($n=358$, $+0.023$, $p=0.418$); `corr_60d > 0` ($n=217$, $+0.186$, $p=0.0004$); `inflation` ($n=182$, $+0.336$, $p=0.0175$). Note `*` on `SPY o2c`: lower RPS reflects VIX-GLS heteroskedastic scale, not directional signal ($\rho=-0.002$, `null_emp` `RPS 0.1772`).*
 
 ### Table 2 — Pretraining Contamination Masking (`dev_2024_2025`, $n=142$) & Counterfactual Flips ($n=40$)
 
@@ -118,7 +118,7 @@ where $w_i \propto \hat{\sigma}_{t-1}^{-2}$ (normalized to geometric mean 1 on t
 | `mini_star_cot_nodate` *(raw, truncated)* | `nodate` | `-0.162` | `0.14993` | `1.539` | `0.002` (`0.00`) | `+0.108` | `0.19688` | `0.002` (`0.00`) | `49.3%` / `0.19782` |
 | `qwen_sft_bayes_nodate_lr4e5` *(step 62)* | `bayes_nd` | `+0.027` | `0.14518` | `1.504` | `0.044` (`0.02`) | `+0.152` | `0.18508` | `0.184` (`0.06`) | `59.2%` / `0.16120` |
 
-### Table 4 — One-Shot Frozen Sealed Test Evaluation (`2026-06-02..2026-11-30`, $n=50`)
+### Table 4 — One-Shot Frozen Sealed Test Evaluation (`2026-06-02..2026-11-30`, $n=50$)
 
 Evaluated once on pre-registered candidates (`0` date leaks, `0.00%` parse failures across all 9 runs, uncached API cost `$0.36`, `MDE |ρ| = 0.387`). Post-open placebo (`SPY o2c`): $\rho=-0.093$, `CW_0 p = 0.141`. Full tables including `val_2026`, raw SFT scores, and prior-copying rates are in [docs/REPORT.md](docs/REPORT.md).
 
