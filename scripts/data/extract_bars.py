@@ -1,15 +1,18 @@
-"""Copy SPY and QQQ 1-minute bars off the NUC archive into one Parquet file.
+"""Extract SPY and QQQ 1-minute bars from a local Hive-partitioned Parquet archive.
 
-Read-only on the archive. Writes only /tmp/spy_qqq_1min.parquet.
-Run with the lopjlb venv so duckdb is available.
+Set INTRADAY_BARS_GLOB and OUT_PARQUET to override defaults.
 """
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import duckdb
 
-SOURCE = "/home/pierre/lopjlb/data/archive/intraday/bars/interval=1min/year=*/month=*/*.parquet"
-OUT = "/tmp/spy_qqq_1min.parquet"
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = os.environ.get("INTRADAY_BARS_GLOB", "data/archive/intraday/bars/interval=1min/year=*/month=*/*.parquet")
+OUT = os.environ.get("OUT_PARQUET", str(ROOT / "data" / "raw" / "spy_qqq_1min.parquet"))
 
 
 def main() -> None:

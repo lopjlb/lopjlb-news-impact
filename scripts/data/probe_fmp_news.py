@@ -1,7 +1,6 @@
-"""Two FMP calls: SPY stock news for Jan 2021, and general-latest page 0.
+"""Probe two bounded FMP news endpoints (SPY Jan 2021 stock news and general-latest page 0).
 
-Run on the NUC. Reads FMP_API_KEY from the lopjlb .env and writes a summary
-with the key redacted. Does not page past these two requests.
+Reads FMP_API_KEY from the environment or FMP_ENV_PATH (defaults to .env) and redacts the key.
 """
 
 from __future__ import annotations
@@ -14,12 +13,14 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-ENV_PATH = Path("/home/pierre/lopjlb/.env")
+ENV_PATH = Path(os.environ.get("FMP_ENV_PATH", ".env"))
 BASE_URL = "https://financialmodelingprep.com/stable"
 OUT_PATH = Path("/tmp/fmp_news_probe.json")
 
 
 def load_env(path: Path) -> None:
+    if not path.exists():
+        return
     for line in path.read_text().splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "=" not in stripped:

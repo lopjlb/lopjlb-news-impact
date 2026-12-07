@@ -42,3 +42,16 @@ def calendar_time_utc(value: str) -> datetime:
 def headline_time_utc(value: str) -> datetime:
     naive = parse_naive(value)
     return naive.replace(tzinfo=ET).astimezone(timezone.utc)
+
+
+def utc_iso_to_utc(value: str) -> datetime:
+    """Parse an explicit timezone-aware ISO timestamp into UTC."""
+    text = value.strip()
+    if len(text) <= 10:
+        raise ValueError(f"date-only timestamp: {value}")
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
+    if parsed.tzinfo is None:
+        raise ValueError(f"timezone offset required: {value}")
+    return parsed.astimezone(timezone.utc)

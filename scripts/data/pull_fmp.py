@@ -1,7 +1,7 @@
-"""Pull SPY headlines and the US economic calendar. Two families, no extra paging past a filled page.
+"""Pull SPY headlines and the US economic calendar via the FMP API.
 
-Run on the NUC. Reads FMP_API_KEY from the lopjlb .env. Writes JSON under /tmp.
-Does not print the key.
+Reads FMP_API_KEY from the environment or FMP_ENV_PATH (defaults to .env).
+Does not print credentials.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from calendar import monthrange
 from datetime import date, timedelta
 from pathlib import Path
 
-ENV_PATH = Path("/home/pierre/lopjlb/.env")
+ENV_PATH = Path(os.environ.get("FMP_ENV_PATH", ".env"))
 BASE_URL = "https://financialmodelingprep.com/stable"
 HEADLINES_PATH = Path("/tmp/fmp_headlines.json")
 CALENDAR_PATH = Path("/tmp/fmp_calendar.json")
@@ -27,6 +27,8 @@ PAUSE_SECONDS = 0.25
 
 
 def load_env(path: Path) -> None:
+    if not path.exists():
+        return
     for line in path.read_text().splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "=" not in stripped:
