@@ -254,7 +254,7 @@ def build_fig1(bayes: dict[str, Any]) -> str:
         if is_placebo:
             out.append(f'  <line x1="{zx:.1f}" y1="{yc:.1f}" x2="{xs_pt:.1f}" y2="{yc:.1f}" stroke="{PALETTE["slate"]}" stroke-width="2"/>')
             out.append(f'  <rect x="{xs_pt - 4:.1f}" y="{yc - 4:.1f}" width="8" height="8" transform="rotate(45 {xs_pt:.1f} {yc:.1f})" fill="{PALETTE["slate"]}"/>')
-            out.append(f'  <text x="{xs_pt + 10:.1f}" y="{yc + 3.5:.1f}" class="t-tick" style="fill:{PALETTE["ink_muted"]};">{s_rho:+.3f} (log BF10 = {o2c_bf:+.2f})</text>')
+            out.append(f'  <text x="{xs_pt + 10:.1f}" y="{yc + 3.5:.1f}" class="t-tick" style="fill:{PALETTE["ink_muted"]};">{s_rho:+.3f} (log BF10 = {o2c_bf:+.2f}*)</text>')
         else:
             xt_pt = lin_map(t_rho, xmin, xmax, rx0, rx1)
             out.append(f'  <line x1="{zx:.1f}" y1="{yc - 3.5:.1f}" x2="{xs_pt:.1f}" y2="{yc - 3.5:.1f}" stroke="{PALETTE["indigo"]}" stroke-width="1.6" opacity="0.55"/>')
@@ -276,12 +276,13 @@ def build_fig1(bayes: dict[str, Any]) -> str:
     out.append(f'  <rect x="802" y="130.5" width="6.5" height="6.5" transform="rotate(45 805.25 133.75)" fill="{PALETTE["slate"]}"/>')
     out.append('  <text x="814" y="137.5" class="t-leg">Placebo</text>')
 
+    train_n = bayes.get("train_non_burnin", 711)
     svg_footer(
         out,
         w,
         h,
-        f"Source: bayes_econ_study.json  ·  Pooled log BF10: SPY {spy_bf:+.2f} (R2_CT {spy_r2:+.2f}%), TLT {tlt_bf:+.2f} ({tlt_r2:+.2f}%), HAR-VIX vol R2 {har_r2:.1f}%.",
-        "Values shown right of dots: SPY / TLT",
+        f"Source: bayes_econ_study.json  ·  WF R2_CT (n={wf_n}): SPY {spy_r2:+.2f}%, TLT {tlt_r2:+.2f}%, HAR-VIX {har_r2:.1f}%  ·  *Full-train log BF10 (n={train_n}): SPY {spy_bf:+.2f}, TLT {tlt_bf:+.2f}.",
+        "Dots: SPY / TLT",
     )
     out.append("</svg>")
     return "\n".join(out) + "\n"
@@ -501,9 +502,9 @@ def build_fig4_sealed_test(sealed: dict[str, Any]) -> str:
     ]
 
     panels = [
-        ("SPY gap (ref 0.17562)", m_spy, pt_spy, ref_spy, m_spy["null_emp"]["rps"] - ref_spy, (-0.004, 0.010), [-0.004, 0.0, 0.004, 0.008], 254, 466),
-        ("TLT gap (ref 0.15144)", m_tlt, pt_tlt, ref_tlt, m_tlt["null_emp"]["rps"] - ref_tlt, (-0.004, 0.016), [0.0, 0.005, 0.010, 0.015], 492, 704),
-        ("DAY_VOL (ref 0.16173)", m_vol, pt_vol, ref_vol, None, (-0.008, 0.042), [0.0, 0.015, 0.030], 730, 932),
+        (f"SPY gap (ref {ref_spy:.5f})", m_spy, pt_spy, ref_spy, m_spy["null_emp"]["rps"] - ref_spy, (-0.004, 0.010), [-0.004, 0.0, 0.004, 0.008], 254, 466),
+        (f"TLT gap (ref {ref_tlt:.5f})", m_tlt, pt_tlt, ref_tlt, m_tlt["null_emp"]["rps"] - ref_tlt, (-0.004, 0.016), [0.0, 0.005, 0.010, 0.015], 492, 704),
+        (f"DAY_VOL (ref {ref_vol:.5f})", m_vol, pt_vol, ref_vol, None, (-0.008, 0.042), [0.0, 0.015, 0.030], 730, 932),
     ]
 
     top_y, bot_y = 136, 390
@@ -816,7 +817,7 @@ def build_fig5(master: dict[str, Any]) -> str:
 
     # --- Panel B: Fitted es_2023 softmax calibration temperatures (all 11 tiers) ---
     out.append('  <text x="510" y="106" class="t-panel">B. Token logprob temperatures T (fit on es_2023)</text>')
-    out.append('  <text x="510" y="121" class="t-panelsub">Higher T = sharper overconfidence; verbalized 3-line probs calibrate at T = 1.0</text>')
+    out.append('  <text x="510" y="121" class="t-panelsub">Higher T = higher overconfidence; verbalized 3-line probs calibrate at T = 1.0</text>')
 
     meta = master["model_meta"]
     t_rows = [

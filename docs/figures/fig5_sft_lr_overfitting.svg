@@ -69,7 +69,7 @@
   <line x1="76" y1="384" x2="458" y2="384" stroke="#C9C5BB" stroke-width="1"/>
   <line x1="488" y1="98" x2="488" y2="404" stroke="#E5E2DA" stroke-width="1"/>
   <text x="510" y="106" class="t-panel">B. Token logprob temperatures T (fit on es_2023)</text>
-  <text x="510" y="121" class="t-panelsub">Higher T = sharper overconfidence; verbalized 3-line probs calibrate at T = 1.0</text>
+  <text x="510" y="121" class="t-panelsub">Higher T = higher overconfidence; verbalized 3-line probs calibrate at T = 1.0</text>
   <line x1="666.2" y1="162" x2="666.2" y2="384" stroke="#2B59C3" stroke-width="1.2" stroke-dasharray="3,2"/>
   <text x="666.2" y="400" text-anchor="middle" class="t-tick">1</text>
   <line x1="707.2" y1="162" x2="707.2" y2="384" stroke="#ECE9E2" stroke-width="0.9"/>

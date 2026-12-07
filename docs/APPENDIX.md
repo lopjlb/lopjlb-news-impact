@@ -12,11 +12,11 @@ This appendix records every recipe that underperformed or failed during `macro_v
 
 ![Figure 5: SFT learning-rate overfitting and token logprob overconfidence](figures/fig5_sft_lr_overfitting.svg)
 
-*Figure 5.* **A:** `Inkling-2-Mini` SFT Spearman $\rho$ on `dev_2024_2025` ($n=142$) declines as learning rate approaches the pretraining sweep start `get_lr = 5.4e-4`. **B:** Fitted `es_2023` ($n=76$) softmax calibration temperatures $T \in [0.25, 25.0]$ for 13-call token `compute_logprobs` across all 11 evaluated model/tier modes (`4.2-17.4` on `Inkling-2-Small`, `1.7-17.6` on `Qwen3.5-9B`, and hitting the `T=25.0` ceiling on `Inkling-2-Mini` `TLT` in 3 of 4 prompt modes), versus $T=1.0$ calibration for single-call verbalized probability vectors.
+*Figure 5.* **A:** `Inkling-2-Mini` SFT Spearman $\rho$ on `dev_2024_2025` ($n=142$) declines as learning rate approaches the pretraining sweep start `get_lr = 5.4e-4`. **B:** Fitted `es_2023` ($n=76$) softmax calibration temperatures $T \in [0.25, 25.0]$ for 13-call token `compute_logprobs` across all 11 evaluated model/tier modes (`4.2-17.3` on `Inkling-2-Small`, `1.7-17.6` on `Qwen3.5-9B`, and hitting the `T=25.0` ceiling on `Inkling-2-Mini` `TLT` in 3 of 4 prompt modes), versus $T=1.0$ calibration for single-call verbalized probability vectors.
 
 *LoRA Without Regret* showed that LoRA achieves near-zero regret relative to full fine-tuning at roughly `10x` the full-FT learning rate on standard instruction-tuning and pretraining distributions, with initial curves largely invariant to rank under $1/r$ scaling. In `tinker_cookbook.hyperparam_utils`, `get_lr()` explicitly documents that it returns *"an AdamW LoRA SFT sweep starting point, not a tuned optimum"*, calibrated from short sweeps on plain pretraining text (`reference_lr = 7.5e-4`; multipliers `0.72` for `Inkling-2-Mini` -> `5.4e-4`, `0.57` for `Inkling-2-Small` -> `4.275e-4`, `0.55` for `Qwen/Qwen3.5-9B` -> `4.125e-4`).
 
-On `n=493` macro releases with $R^2 \approx 2\%$, pretraining-scale learning rates overshoot aggressively:
+On `n=493` macro releases with $R^2 \approx 2\%$, pretraining-scale learning rates overshoot:
 
 - `mini_sft_nodate_lr4e5` (`lr=4e-5`, `r=8`, `2` epochs, `v3_nodate`): `dev TLT` $\rho = +0.300$, `SPY` $\rho = -0.016$.
 - `mini_sft_v3_lr3e4` (`lr=3e-4`, `r=16`, `5` epochs, dated `v3`): `dev TLT` $\rho = +0.171$, `SPY` $\rho = -0.047$.
@@ -41,7 +41,7 @@ $$P(s, t, v \mid x) \approx P(s \mid x)\, P(t \mid x, \hat{s})\, P(v \mid x, \ha
 
 Two pathologies emerged:
 1. **High overconfidence:** Zero-shot token logprobabilities needed $T \in [4.21, 7.80]$ (`SPY`), $[10.81, 17.35]$ (`TLT`), and $[4.69, 7.65]$ (`VOL`) on `Inkling-2-Small`, and hit the `T = 25.0` cap on `Inkling-2-Mini` `TLT` in `v3`, `v3_nodate`, and `v3_zonly`.
-2. **H200k `4:1` gradient bias (`train_sft.py`):** Under `H200kBaseChatTokenizer`, `' down'`, `' flat'`, `' up'`, `' low'`, `' mid'`, and `' high'` encode as 1 token each, whereas `' down_big'` and `' up_big'` split into 3 tokens (`[' up', '_', 'big']`). Uniform `format_weight = 0.25` weighted 3-token labels `4x` as heavily as 1-token labels in SFT loss until we masked strictly over value+terminator tokens (`label_token_mask`) with a label-independent constant denominator (`norm_denom = 15.75` for `Inkling-2`, `14.0` for `Qwen3.5`), cutting validation gap NLL from `1.913` to `1.547`.
+2. **H200k `4:1` branch-token gradient bias (`train_sft.py`):** Under `H200kBaseChatTokenizer`, `' down'`, `' flat'`, `' up'`, `' low'`, `' mid'`, and `' high'` encode as 1 token each, whereas `' down_big'` and `' up_big'` split into 3 tokens (`[' up', '_', 'big']`). Applying `format_weight = 0.25` to newline/EOS terminators while assigning `1.0` to value tokens weighted the `'_'` continuation token `4x` as heavily as the `'\n'` terminator at the branch right after `' up'`/`' down'`, biasing conditional odds toward `*_big`. Weighting value+terminator tokens equally at `1.0` via `label_token_mask` (keeping framing tokens at `0.25`) with a label-independent constant denominator (`norm_denom = 15.75` for `Inkling-2`, `14.0` for `Qwen3.5`) cut `v2` `next_open` validation gap NLL from `1.913` to `1.547`.
 
 **Cookbook alternative:** `tinker_cookbook.recipes.decisions` (`DecisionRenderer`) avoids both multi-token splitting and 13-call plug-in overhead by mapping every category of a decision head to a single-token suffix (`choice#A..E`) and reading all class logprobabilities in a single `sample(..., max_tokens=1, target_prompt_logprobs=...)` RPC (`3` concurrent RPCs across `SPY`, `TLT`, and `VOL` via `asyncio.gather`, verified across `Inkling-2-Small`, `Inkling-2-Mini`, and `Qwen/Qwen3.5-9B`). For training, `decision_dist_datums` paired with `probability_loss` applies any differentiable PyTorch proper scoring rule (including RPS or Brier) directly to `choice_probs` via `forward_backward_custom`.
 
@@ -72,7 +72,7 @@ Even after those fixes, a 16-step verification run on `Inkling-2-Mini` (`lr=5e-5
 
 `mini_distill_small_bayes` trained `Inkling-2-Mini` (`r=16`, `lr=5e-5`, 31 steps) via `forward_backward_custom` against fixed blended bucket probabilities ($0.45$ `Small` teacher + $0.40$ Bayes prior + $0.15$ label, forward KL $H(p_{\text{tgt}}, p_\theta) = -\sum_k p_{\text{tgt},k}\ln p_{\theta,k}$ with $w_{\text{distill}}=1.0$, $w_{\text{rps}}=0.5$, $w_{\text{kl}}=0.05$, and $w_{\text{fmt}}=0.02$). It calibrated raw scale (`SPY RPS 0.19867 -> 0.14789`, fitted $T_{\text{SPY}} = 0.87$, $T_{\text{VOL}} = 1.01$), yet failed to transfer `Small`'s directional ranking (`SPY` $\rho = -0.006$, `TLT` $\rho = +0.129$, $T_{\text{TLT}} = 25.0^*$).
 
-This was **off-policy** bucket-level forward-KL distillation, **not** Thinking Machines' **On-Policy Distillation** (*On-Policy Distillation*, Oct 2025; `tinker_cookbook.distillation.train_on_policy`), where a student (`Mini`) generates rollouts on-policy and minimizes per-token **reverse KL** $\text{KL}(\pi_\theta \| \pi_{\text{teacher}})$ against a larger teacher (`Small`). Separately, `tinker_cookbook.distillation.sdft` (`SDFT`, Shenfeld et al., 2026) is **same-model** on-policy self-distillation minimizing **top-K forward KL** via `topk_prompt_logprobs` (teacher conditioned on in-context demonstrations, student unconditioned; the cookbook flags compatibility caveats for long-thinking models unless demonstrations match). Off-policy forward KL only supervises candidate prefixes, leaving generation trajectories unregularized.
+This was **off-policy** bucket-level forward-KL distillation, **not** Thinking Machines' **On-Policy Distillation** (*On-Policy Distillation*, Oct 2025; `tinker_cookbook.distillation.train_on_policy`), where a student (`Mini`) generates rollouts on-policy and minimizes per-token **reverse KL** $\text{KL}(\pi_\theta \| \pi_{\text{teacher}})$ against a larger teacher (`Small`). Separately, `tinker_cookbook.distillation.sdft` (`SDFT`, Shenfeld et al., 2026) is **same-model** on-policy self-distillation minimizing **top-K forward KL** by default via `topk_prompt_logprobs` (with an optional `reverse=True` top-K reverse-KL mode; teacher conditioned on in-context demonstrations, student unconditioned; the cookbook flags compatibility caveats for long-thinking models unless demonstrations match). Off-policy forward KL only supervises candidate prefixes, leaving generation trajectories unregularized.
 
 ### 1.7 Custom Differentiable `RPS + reverse KL` & Prefill Alignment
 
@@ -120,20 +120,20 @@ All fine-tuning runs attached LoRA across every linear module (`train_mlp=True, 
 | `small_rl_cispo_probs_bayes` | `rl_grpo_probs` (`cispo`) | `v3_bayes_nodate` | `8` | `1.5e-5` | `10 x 8` | `4 / 16` | $\beta_{\text{KL}}=0.05$, `prefill_text=True` |
 | `small_rl_cispo_probs_bayes_zonly` | eval of above | `v3_bayes_zonly` | `8` | `1.5e-5` | - | `4` | level-masked eval only |
 | `mini_rl_cispo_probs` | `rl_grpo_probs` (`cispo`) | `v3_nodate` | `8` | `4.0e-5` | `12 x 8` | `12 / 24`* | $\beta_{\text{KL}}=0.02$ |
-| `small_sft_bayes_nodate_lr2e5` | `sft` | `v3_bayes_nodate` | `8` | **`2.5e-5`**† | `16` | `36 / 62` | `format_weight=0.25`, `norm_denom=15.75` |
+| `small_sft_bayes_nodate_lr2e5` | `sft` | `v3_bayes_nodate` | `8` | **`2.5e-5`**† | `16` | `36 / 62`‡ | `format_weight=0.25`, `norm_denom=15.75` |
 | `small_sft_nodate_lr2e5` | `sft` | `v3_nodate` | `8` | `2.0e-5` | `16` | `54 / 62` | prefix-free constant denom |
 | `qwen_sft_bayes_nodate_lr4e5` | `sft` | `v3_bayes_nodate` | `8` | `4.0e-5` | `16` | `62 / 62` | `format_weight=0.25`, `norm_denom=14.0` |
-| `mini_sft_bayes_nodate_lr4e5` | `sft` | `v3_bayes_nodate` | `8` | `4.0e-5` | `16` | `32 / 62` | `format_weight=0.25`, `norm_denom=15.75` |
-| `mini_sft_nodate_lr4e5` | `sft` | `v3_nodate` | `8` | `4.0e-5` | `16` | `32 / 62` | `format_weight=0.25`, `norm_denom=15.75` |
+| `mini_sft_bayes_nodate_lr4e5` | `sft` | `v3_bayes_nodate` | `8` | `4.0e-5` | `16` | `32 / 62`‡ | `format_weight=0.25`, `norm_denom=15.75` |
+| `mini_sft_nodate_lr4e5` | `sft` | `v3_nodate` | `8` | `4.0e-5` | `16` | `32 / 62`‡ | `format_weight=0.25`, `norm_denom=15.75` |
 | `mini_sft_v3_lr3e4` | `sft` | `v3` *(dated)* | `16` | `3.0e-4` | `16` | `60 / 155` | `5` epochs |
 | `mini_sft_v3_lr5e4` | `sft` | `v3` *(dated)* | `32` | `5.0e-4` | `16` | `90 / 155` | `5` epochs |
 | `small_dpo_nodate` | `dpo` | `v3_nodate` | `8` | `1.5e-5` | `16` | `31 / 31` | $\beta=0.20$, $w_{\text{nll}}=0.10$ |
-| `mini_dpo_nodate` | `dpo` | `v3_nodate` | `8` | `3.0e-5` | `16` | `12 / 36` | $\beta=0.15$, $w_{\text{nll}}=0.10$ |
-| `mini_distill_small_bayes` | `distill_kl` *(off-policy)* | `v3_nodate` | `16` | `5.0e-5` | `16` | `31 / 31` | $w_{\text{t}}=0.45, w_{\text{b}}=0.40, w_{\text{rps}}=0.5, w_{\text{kl}}=0.05, w_{\text{fmt}}=0.02$ |
+| `mini_dpo_nodate` | `dpo` | `v3_nodate` | `8` | `3.0e-5` | `16` | `12 / 62`‡ | $\beta=0.15$, $w_{\text{nll}}=0.10$ |
+| `mini_distill_small_bayes` | `distill_kl` *(off-policy)* | `v3_nodate` | `16` | `5.0e-5` | `16` | `31 / 31` | $w_{\text{distill}}=1.0, w_{\text{t}}=0.45, w_{\text{b}}=0.40, w_{\text{rps}}=0.5, w_{\text{kl}}=0.05, w_{\text{fmt}}=0.02$ |
 | `mini_rps_kl_nodate` | `rps_kl` | `v3_nodate` | `8` | `3.0e-5` | `16` | `16 / 31`* | $w_{\text{rps}}=1.0, w_{\text{kl}}=0.1, w_{\text{nll}}=0.05, w_{\text{fmt}}=0.02$ |
 | `mini_star_cot_nodate` | `star_cot` | `v3_nodate` | `16` | `5.0e-5` | - | `16 / 24` | `184` `Small` CoT traces |
 
-*\*Interrupted by Dec 6 server restart; evaluated at last best checkpoint. †Run slug uses `lr2e5`, recorded `peak_lr` in `summary.json` is `2.5e-5`. All training runs used `seed = 42`.*
+*\*Interrupted by Dec 6 server restart; evaluated at last best checkpoint. †Run slug uses `lr2e5`, recorded `peak_lr` in `summary.json` is `2.5e-5`. ‡Stopped early before the scheduled denominator (`steps_run`: `60` for `small_sft_bayes_nodate_lr2e5`, `56` for both `mini_sft_*_lr4e5`, `36` for `mini_dpo_nodate`). All training runs used `seed = 42`.*
 
 ---
 
@@ -159,7 +159,7 @@ All fine-tuning runs attached LoRA across every linear module (`train_mlp=True, 
 
 $$\hat{\sigma}_{\text{GK},t} = \sqrt{\max\left(10^{-10},\, \tfrac{1}{2}\left(\ln\frac{H_t}{L_t}\right)^2 - (2\ln 2 - 1)\left(\ln\frac{C_t}{O_t}\right)^2\right)}$$
 
-**Conjugate NIG hierarchical VIX-GLS regression** ($V_0 = \operatorname{diag}(16,\, \tau_{\text{fam}}^2 I,\, \tau_{\text{ev}}^2 I,\, \tau_{\text{int}}^2 I)$):
+**Conjugate NIG hierarchical prior-volatility GLS regression** (`vix_daily_sigma` for `SPY`, `tlt_rv_20d` for `TLT`; $V_0 = \operatorname{diag}(16,\, \tau_{\text{fam}}^2 I,\, \tau_{\text{ev}}^2 I,\, \tau_{\text{int}}^2 I)$):
 
 $$y_i \mid \beta, \sigma^2 \sim \mathcal{N}(x_i^\top \beta,\, \sigma^2 / w_i), \qquad \beta \mid \sigma^2 \sim \mathcal{N}(0,\, \sigma^2 V_0), \qquad \sigma^2 \sim \text{Inv-Gamma}(a_0, b_0)$$
 
@@ -193,7 +193,7 @@ $$\rho_{\text{MDE}}(n) = \tanh\left(\frac{z_{1-\alpha/2} + z_{\text{power}}}{\sq
 | `qwen3_5_disable_thinking` / `Qwen35.disable_thinking()` | `renderers/qwen3_5.py` and `tml_renderers==0.5.0` | Applied: `make_renderer()` assigns the returned renderer (`<think>\n\n</think>\n\n`) |
 | `DecisionRenderer` (`target_prompt_logprobs`) | `recipes/decisions` (1 RPC/head, `probability_loss`) | Recommended upgrade (`3` concurrent RPCs vs `13` sequential plug-in calls; direct RPS loss) |
 | On-policy distillation (`reverse KL`) | *On-Policy Distillation* (Oct 2025), `distillation/train_on_policy.py` | Recommended upgrade for cross-model `Small -> Mini` transfer |
-| Self-distillation (`SDFT`, top-K `forward KL`) | `distillation/sdft.py` (`arXiv:2601.19897`, `topk_prompt_logprobs`) | Separate same-model option for internalizing prompt context/demos (note long-thinking caveat) |
+| Self-distillation (`SDFT`, top-K `forward KL` default) | `distillation/sdft.py` (`arXiv:2601.19897`, `topk_prompt_logprobs`, opt. `reverse=True`) | Separate same-model option for internalizing prompt context/demos (note long-thinking caveat) |
 | On-policy `KL0` check + async `stable_reinforce` | *Defeating Nondeterminism*, `recipes/rl_numerics_check`, Mantic (Nov 2026) | Recommended for scaled multi-seed RL runs (`optim/kl_sample_train_v1`) |
 | `Dimuon` LoRA optimizer | `tinker.DimuonOptimizerConfig` / `DimuonParams` | Benchmark on SFT/distillation first (`~15x` AdamW LR); RL comparable at `~60x` LR (tune directly) |
-| Reference-anchored reward + scale | Mantic (Nov 2026, 45k synthetic questions) | Conceptually matched by Bayes prior; scale is the next step |
+| Reference-anchored reward + scale | Mantic (Nov 2026, 45k synthetic questions, ref-blended log score) | Prompt-side Bayes anchor applied; reward-side ref blend & scale are next steps |
